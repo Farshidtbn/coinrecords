@@ -10,12 +10,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Scrape channel
-        run: python3 cr_scrape.py --out data/coinrecords_posts.txt
+        run: |
+          python3 --version
+          ls -la
+          mkdir -p data
+          python3 cr_scrape.py --out data/coinrecords_posts.txt
       - name: Save result in repo
         if: always()
         run: |
+          ls -la data || true
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          git add data/coinrecords_posts.txt
+          git add data/ || true
           git commit -m "update coinrecords_posts" || echo "nothing to commit"
-          git push
+          git push || echo "nothing to push"
