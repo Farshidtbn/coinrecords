@@ -1,0 +1,31 @@
+name: etherscan-check
+on:
+  workflow_dispatch:
+    inputs:
+      n:
+        description: "number of test pairs"
+        default: "10"
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate on-chain data
+        env:
+          ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+          N: ${{ inputs.n }}
+        run: |
+          python3 etherscan_check.py --selftest
+          mkdir -p reports
+          python3 etherscan_check.py --n "${N:-10}" --out reports/etherscan_validation.txt
+      - name: Save report
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add reports/ || true
+          git commit -m "etherscan validation report" || echo "nothing to commit"
+          git push || echo "nothing to push"
