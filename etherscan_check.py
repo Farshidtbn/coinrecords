@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-etherscan_check.py  v2  (stdlib only)
+etherscan_check.py  v3  (stdlib only)
 Validation test of the CoinRecords alerts using real on-chain Swap logs from the
 Etherscan V2 API (free key, Ethereum mainnet, chainid=1).
 
@@ -40,6 +40,7 @@ ETH_USDC_PAIR = "0xb4e16d0168e52d35cacd2c6185b44281ec28c9dc"   # Uniswap V2 USDC
 T_V2_SWAP = "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822"
 T_V2_SYNC = "0x1c411e9a96e071241c2f21f7726b17ae89e3cab4c78be50e062b03a9fffbbad1"
 T_V3_SWAP = "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67"
+T_TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
 
 def num(s):
@@ -187,6 +188,24 @@ def eth_usd(blk):
     return best[1] if best else None
 
 
+def find_pool(token, receipt):
+    """The address in the DexScreener link is usually the TOKEN, not the pool.
+    In the alert transaction, the pool is the contract that emitted a Swap event and
+    exchanged this token (a Transfer of the token from/to that contract)."""
+    logs = receipt.get("logs", []) if isinstance(receipt, dict) else []
+    token = token.lower()
+    pools = [lg["address"].lower() for lg in logs
+             if lg.get("topics") and lg["topics"][0].lower() in (T_V2_SWAP, T_V3_SWAP)]
+    for lg in logs:
+        t = [x.lower() for x in lg.get("topics", [])]
+        if lg["address"].lower() == token and len(t) >= 3 and t[0] == T_TRANSFER:
+            for p in pools:
+                pad = "0x" + "0" * 24 + p[2:]
+                if t[1] == pad or t[2] == pad:
+                    return p
+    return None
+
+
 def load_rows():
     rows = []
     with open(DATA, encoding="utf-8") as f:
@@ -222,23 +241,26 @@ def pct(a, b):
 
 
 def check(r, lines):
-    pair, tx_new = r[4], r[13]
+    addr, tx_new = r[4], r[13]
     c0 = CALLS[0]
-    head = "id=%s kind=%s name=%s pair=%s time=%s" % (r[0], r[2], r[5], pair, r[1])
-    lines.append(head)
-    info = pair_info(pair)
+    lines.append("id=%s kind=%s name=%s link_address=%s time=%s" % (r[0], r[2], r[5], addr, r[1]))
+    rc = rpc("eth_getTransactionReceipt", txhash=tx_new)
+    if not isinstance(rc, dict) or not rc.get("blockNumber"):
+        lines.append("  SKIP: alert transaction receipt not found | last API reply: %s" % last_reply())
+        return
+    blk = num(rc["blockNumber"])
+    pool = find_pool(addr, rc)
+    how = "token_link->pool_from_tx"
+    if pool is None:
+        pool, how = addr, "link_address_used_as_pool"
+    info = pair_info(pool)
     if info is None:
-        lines.append("  SKIP: contract read failed or not a V2/V3 pair | last API reply: %s" % last_reply())
+        lines.append("  SKIP: not a V2/V3 pool (how=%s pool=%s) | last API reply: %s" % (how, pool, last_reply()))
         return
     if "unsupported" in info:
-        lines.append("  SKIP: %s" % info["unsupported"])
+        lines.append("  SKIP: %s (pool=%s)" % (info["unsupported"], pool))
         return
-    tx = rpc("eth_getTransactionByHash", txhash=tx_new)
-    if not isinstance(tx, dict) or not tx.get("blockNumber"):
-        lines.append("  SKIP: alert transaction not found")
-        return
-    blk = num(tx["blockNumber"])
-    logs = get_logs(pair, T_V2_SWAP if info["kind"] == "v2" else T_V3_SWAP, blk - 300, blk + 1200)
+    logs = get_logs(pool, T_V2_SWAP if info["kind"] == "v2" else T_V3_SWAP, blk - 300, blk + 1200)
     pts = []
     for lg in logs:
         sp = swap_price(lg, info)
@@ -249,8 +271,8 @@ def check(r, lines):
     qusd = 1.0
     if info["quote"] == WETH:
         qusd = eth_usd(blk)
-    lines.append("  type=%s quote=%s swaps_in_window=%d eth_usd=%s" % (
-        info["kind"], {WETH: "WETH", USDC: "USDC", USDT: "USDT", DAI: "DAI"}[info["quote"]],
+    lines.append("  pool=%s (%s) type=%s quote=%s swaps_in_window=%d eth_usd=%s" % (
+        pool, how, info["kind"], {WETH: "WETH", USDC: "USDC", USDT: "USDT", DAI: "DAI"}[info["quote"]],
         len(pts), "n/a" if qusd is None else "%.0f" % qusd))
     hit = [p for p in pts if p[3] == tx_new.lower()]
     if not hit or qusd is None:
@@ -295,6 +317,15 @@ def selftest():
     info = {"kind": "v3", "q_idx": 0, "dq": 18, "db": 18, "d0": 18, "d1": 18}
     p, side = swap_price({"data": hexw(10 ** 18, -4 * 10 ** 18, 2 * 2 ** 96, 0, 0)}, info)
     assert abs(p - 0.25) < 1e-12 and side == "buy", (p, side)
+    # find_pool: token transfers to a pool that emitted a V2 Swap
+    pool = "0x" + "ab" * 20
+    tok = "0x" + "cd" * 20
+    pad = "0x" + "0" * 24 + "ab" * 20
+    rc = {"logs": [
+        {"address": tok, "topics": [T_TRANSFER, "0x" + "0" * 24 + "11" * 20, pad], "data": "0x"},
+        {"address": pool, "topics": [T_V2_SWAP, pad, pad], "data": "0x"}]}
+    assert find_pool(tok, rc) == pool
+    assert find_pool("0x" + "ee" * 20, rc) is None
     print("selftest OK")
 
 
@@ -321,7 +352,7 @@ def main():
     ok, info_txt = ping()
     print("PING:", ok, info_txt)
     if not ok:
-        text = ("ETHERSCAN VALIDATION v2\nPING FAILED: %s\n"
+        text = ("ETHERSCAN VALIDATION v3\nPING FAILED: %s\n"
                 "Meaning: the API does not accept our requests (wrong/deleted key, key not active yet, "
                 "chain not allowed on the free plan, or rate limit). Nothing else was tried.\n" % info_txt)
         print(text)
@@ -331,7 +362,7 @@ def main():
             f.write(text)
         sys.exit(1)
     rows = pick(n)
-    lines = ["ETHERSCAN VALIDATION v2  pairs=%d  ping=%s" % (len(rows), info_txt), ""]
+    lines = ["ETHERSCAN VALIDATION v3  pairs=%d  ping=%s" % (len(rows), info_txt), ""]
     for r in rows:
         try:
             check(r, lines)
