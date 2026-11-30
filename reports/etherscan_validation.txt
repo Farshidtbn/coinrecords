@@ -1,33 +1,83 @@
-ETHERSCAN VALIDATION v2  pairs=10  ping=block=26526816
+ETHERSCAN VALIDATION v3  pairs=10  ping=block=26527832
 
-id=7670 kind=ATH name=StooKoo pair=0x1babd2017df5a444252f81bb2be186961dab3d28 time=2024-06-22T22:50:23+00:00
-  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
+id=7670 kind=ATH name=StooKoo link_address=0x1babd2017df5a444252f81bb2be186961dab3d28 time=2024-06-22T22:50:23+00:00
+  pool=0x689e0bcfdfb41ee9f40ac9f7185b39b46b0859d7 (token_link->pool_from_tx) type=v3 quote=WETH swaps_in_window=100 eth_usd=3494
+  post_price=0.0001939 calc_price=0.0002251 ratio=1.161 side=buy
+  post_fdv=13871 calc_fdv=16100
+  entry_after_delay_vs_alert: +12s=+7.5% +60s=-39.0% +5m=-52.8% +1h=-11.1%
+  max_up=+136.6% max_down=-67.9% (4h after alert)
+  api_calls=9
 
-id=14904 kind=ATH name=FROG pair=0xe76ef0d3846431fb0b438537670fd9c15424a973 time=2024-07-06T21:29:51+00:00
-  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
+id=14904 kind=ATH name=FROG link_address=0xe76ef0d3846431fb0b438537670fd9c15424a973 time=2024-07-06T21:29:51+00:00
+  pool=0x2f4979966b257951f216f1b5651036dd54d9325f (token_link->pool_from_tx) type=v2 quote=WETH swaps_in_window=46 eth_usd=3071
+  post_price=8.558e-05 calc_price=8.587e-05 ratio=1.003 side=buy
+  post_fdv=85583 calc_fdv=85871
+  entry_after_delay_vs_alert: +12s=-1.0% +60s=+1.0% +5m=+6.6% +1h=no swap
+  max_up=+41.7% max_down=-1.0% (4h after alert)
+  api_calls=8
 
-id=11187 kind=ATH name=Succinct pair=0x4ed65f72a3b6b623adc11349c876c297f70c5710 time=2024-06-28T04:25:38+00:00
-  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
+id=11187 kind=ATH name=Succinct link_address=0x4ed65f72a3b6b623adc11349c876c297f70c5710 time=2024-06-28T04:25:38+00:00
+  pool=0xc657aa2cd786778a4f0bd54c38c31f606cbebb27 (token_link->pool_from_tx) type=v2 quote=WETH swaps_in_window=48 eth_usd=3451
+  post_price=0.0001994 calc_price=0.0001993 ratio=0.999 side=buy
+  post_fdv=199379 calc_fdv=199290
+  entry_after_delay_vs_alert: +12s=+2.1% +60s=+10.0% +5m=+4.8% +1h=-100.0%
+  max_up=+1144.3% max_down=-100.0% (4h after alert)
+  api_calls=8
 
-id=3473 kind=ATH name=Trump Rally pair=0x98df67a99762fbabd38f30643527cd2a0c1bea9b time=2024-06-16T03:00:20+00:00
-  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
+id=3473 kind=ATH name=Trump Rally link_address=0x98df67a99762fbabd38f30643527cd2a0c1bea9b time=2024-06-16T03:00:20+00:00
+  pool=0xa478b455070e956c1191374f1ac784879534af10 (token_link->pool_from_tx) type=v2 quote=WETH swaps_in_window=22 eth_usd=3562
+  post_price=0.000262 calc_price=0.0002608 ratio=0.995 side=buy
+  post_fdv=12314 calc_fdv=12256
+  entry_after_delay_vs_alert: +12s=+4.5% +60s=+4.3% +5m=+7.0% +1h=no swap
+  max_up=+8.4% max_down=-0.7% (4h after alert)
+  api_calls=8
 
-id=25632 kind=ATH name=GRUG pair=0xb11dbf5f95d636187bb76e11ea060e86366d1550 time=2024-08-02T20:58:49+00:00
-  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
+id=25632 kind=ATH name=GRUG link_address=0xb11dbf5f95d636187bb76e11ea060e86366d1550 time=2024-08-02T20:58:49+00:00
+  pool=0x0487aacaef3d47366f3e467065dd1d8a3162247d (token_link->pool_from_tx) type=v2 quote=WETH swaps_in_window=178 eth_usd=3011
+  post_price=3.079e-05 calc_price=3.074e-05 ratio=0.998 side=buy
+  post_fdv=30786 calc_fdv=30736
+  entry_after_delay_vs_alert: +12s=+9.5% +60s=+9.5% +5m=+18.5% +1h=+441.4%
+  max_up=+441.4% max_down=-100.0% (4h after alert)
+  api_calls=8
 
-id=11856 kind=ATL name=FART pair=0x2525625e9a3c22265d6a40f95bffc197de6ef106 time=2024-06-29T10:37:07+00:00
-  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
+id=11856 kind=ATL name=FART link_address=0x2525625e9a3c22265d6a40f95bffc197de6ef106 time=2024-06-29T10:37:07+00:00
+  pool=0x8934af65532ea347010068b932786b3c50b93e8d (token_link->pool_from_tx) type=v2 quote=WETH swaps_in_window=1 eth_usd=3389
+  post_price=1.103e-05 calc_price=1.105e-05 ratio=1.001 side=sell
+  post_fdv=1103 calc_fdv=1105
+  entry_after_delay_vs_alert: +12s=no swap +60s=no swap +5m=no swap +1h=no swap
+  max_up=+0.0% max_down=+0.0% (4h after alert)
+  api_calls=8
 
-id=10076 kind=ATL name=SCRAT pair=0xbcabf7552754e57f185b9641308757ff9c08497d time=2024-06-26T08:38:59+00:00
-  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
+id=10076 kind=ATL name=SCRAT link_address=0xbcabf7552754e57f185b9641308757ff9c08497d time=2024-06-26T08:38:59+00:00
+  pool=0xf2871341eba3d2e29d8b36ab6a44042ae3916f00 (token_link->pool_from_tx) type=v2 quote=WETH swaps_in_window=1 eth_usd=3392
+  post_price=4.532e-06 calc_price=4.546e-06 ratio=1.003 side=sell
+  post_fdv=4532 calc_fdv=4546
+  entry_after_delay_vs_alert: +12s=no swap +60s=no swap +5m=no swap +1h=no swap
+  max_up=+0.0% max_down=+0.0% (4h after alert)
+  api_calls=8
 
-id=12673 kind=ATL name=GORB pair=0x42074eeb17ea7ec971cba3bb9c7ec10bbf6c98cf time=2024-07-01T10:52:55+00:00
-  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
+id=12673 kind=ATL name=GORB link_address=0x42074eeb17ea7ec971cba3bb9c7ec10bbf6c98cf time=2024-07-01T10:52:55+00:00
+  pool=0x3df99b3d477dd9ff8b56f918c0def9893422cacb (token_link->pool_from_tx) type=v2 quote=WETH swaps_in_window=1 eth_usd=3470
+  post_price=4.281e-06 calc_price=4.286e-06 ratio=1.001 side=sell
+  post_fdv=4281 calc_fdv=4286
+  entry_after_delay_vs_alert: +12s=no swap +60s=no swap +5m=no swap +1h=no swap
+  max_up=+0.0% max_down=+0.0% (4h after alert)
+  api_calls=8
 
-id=5003 kind=ATL name=KHABIB pair=0x282eb00ab8c0e1e4396cd58bd0150200a94195c6 time=2024-06-18T10:02:21+00:00
-  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
+id=5003 kind=ATL name=KHABIB link_address=0x282eb00ab8c0e1e4396cd58bd0150200a94195c6 time=2024-06-18T10:02:21+00:00
+  pool=0x2af940a93bc53e9e1e779c6054442ebec6aa99ca (token_link->pool_from_tx) type=v2 quote=WETH swaps_in_window=1 eth_usd=3437
+  post_price=1.458 calc_price=1.46e-09 ratio=0.000 side=sell
+  post_fdv=1458 calc_fdv=1460
+  entry_after_delay_vs_alert: +12s=no swap +60s=no swap +5m=no swap +1h=no swap
+  max_up=+0.0% max_down=+0.0% (4h after alert)
+  api_calls=8
 
-id=17432 kind=ATL name=MDGA pair=0x3f5ccabd7ff8b8cf908a4f006d8dafc62fe15660 time=2024-07-15T13:16:24+00:00
-  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
+id=17432 kind=ATL name=MDGA link_address=0x3f5ccabd7ff8b8cf908a4f006d8dafc62fe15660 time=2024-07-15T13:16:24+00:00
+  pool=0x88eaa6a067d1079b26a41897c12d25977b209902 (token_link->pool_from_tx) type=v2 quote=WETH swaps_in_window=2 eth_usd=3348
+  post_price=6.399e-08 calc_price=6.421e-08 ratio=1.003 side=sell
+  post_fdv=2687 calc_fdv=2697
+  entry_after_delay_vs_alert: +12s=no swap +60s=no swap +5m=no swap +1h=no swap
+  max_up=+3.6% max_down=+0.0% (4h after alert)
+  api_calls=8
 
-total_api_calls=21 elapsed_s=11
+total_api_calls=82 elapsed_s=43
