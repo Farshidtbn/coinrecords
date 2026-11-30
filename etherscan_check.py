@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-etherscan_check.py  v1  (stdlib only)
+etherscan_check.py  v2  (stdlib only)
 Validation test of the CoinRecords alerts using real on-chain Swap logs from the
 Etherscan V2 API (free key, Ethereum mainnet, chainid=1).
 
@@ -29,6 +29,7 @@ KEY = os.environ.get("ETHERSCAN_API_KEY", "")
 DATA = "data/coinrecords_posts.txt"
 SLEEP = 0.4            # about 2.5 calls/s (free limit is 3/s)
 CALLS = [0]
+LAST = [None]   # last raw API reply (for diagnosis; never contains the key)
 
 WETH = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
 USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
@@ -61,12 +62,25 @@ def call(params, tries=6):
         except Exception:
             time.sleep(2 * (i + 1))
             continue
+        LAST[0] = d
         msg = str(d.get("result", "")) if isinstance(d, dict) else ""
         if "rate limit" in msg.lower() or "limit reached" in msg.lower():
             time.sleep(2 * (i + 1))
             continue
         return d
     return None
+
+
+def last_reply():
+    return json.dumps(LAST[0], ensure_ascii=False)[:250] if LAST[0] is not None else "no reply"
+
+
+def ping():
+    """Cheap health check: current block number. Returns (ok, text)."""
+    d = call(dict(module="proxy", action="eth_blockNumber"))
+    r = d.get("result") if isinstance(d, dict) else None
+    ok = isinstance(r, str) and r.startswith("0x")
+    return ok, (("block=%d" % num(r)) if ok else "reply=" + last_reply())
 
 
 def rpc(action, **kw):
@@ -214,7 +228,7 @@ def check(r, lines):
     lines.append(head)
     info = pair_info(pair)
     if info is None:
-        lines.append("  SKIP: not a V2/V3 pair or contract read failed")
+        lines.append("  SKIP: contract read failed or not a V2/V3 pair | last API reply: %s" % last_reply())
         return
     if "unsupported" in info:
         lines.append("  SKIP: %s" % info["unsupported"])
@@ -289,7 +303,10 @@ def main():
         selftest()
         return
     if not KEY:
-        print("ETHERSCAN_API_KEY is missing")
+        print("ETHERSCAN_API_KEY is missing or empty.")
+        print("Fix: repo Settings > Secrets and variables > Actions > tab 'Secrets' > 'Repository secrets':")
+        print("the secret name must be exactly ETHERSCAN_API_KEY (not under Variables, Environments or Dependabot).")
+        print("Env names containing ETHERSCAN seen by this job:", [k for k in os.environ if "ETHERSCAN" in k.upper()])
         sys.exit(1)
     n = 10
     out = "reports/etherscan_validation.txt"
@@ -301,8 +318,20 @@ def main():
     if "--out" in sys.argv:
         out = sys.argv[sys.argv.index("--out") + 1]
     t0 = time.time()
+    ok, info_txt = ping()
+    print("PING:", ok, info_txt)
+    if not ok:
+        text = ("ETHERSCAN VALIDATION v2\nPING FAILED: %s\n"
+                "Meaning: the API does not accept our requests (wrong/deleted key, key not active yet, "
+                "chain not allowed on the free plan, or rate limit). Nothing else was tried.\n" % info_txt)
+        print(text)
+        if os.path.dirname(out):
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, "w", encoding="utf-8") as f:
+            f.write(text)
+        sys.exit(1)
     rows = pick(n)
-    lines = ["ETHERSCAN VALIDATION v1  pairs=%d" % len(rows), ""]
+    lines = ["ETHERSCAN VALIDATION v2  pairs=%d  ping=%s" % (len(rows), info_txt), ""]
     for r in rows:
         try:
             check(r, lines)
