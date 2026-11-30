@@ -30,4 +30,4 @@ id=5003 kind=ATL name=KHABIB pair=0x282eb00ab8c0e1e4396cd58bd0150200a94195c6 tim
 id=17432 kind=ATL name=MDGA pair=0x3f5ccabd7ff8b8cf908a4f006d8dafc62fe15660 time=2024-07-15T13:16:24+00:00
   SKIP: not a V2/V3 pair or contract read failed
 
-total_api_calls=20 elapsed_s=12
+total_api_calls=20 elapsed_s=10
