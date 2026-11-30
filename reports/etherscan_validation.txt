@@ -1,33 +1,33 @@
-ETHERSCAN VALIDATION v1  pairs=10
+ETHERSCAN VALIDATION v2  pairs=10  ping=block=26526816
 
 id=7670 kind=ATH name=StooKoo pair=0x1babd2017df5a444252f81bb2be186961dab3d28 time=2024-06-22T22:50:23+00:00
-  SKIP: not a V2/V3 pair or contract read failed
+  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
 
 id=14904 kind=ATH name=FROG pair=0xe76ef0d3846431fb0b438537670fd9c15424a973 time=2024-07-06T21:29:51+00:00
-  SKIP: not a V2/V3 pair or contract read failed
+  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
 
 id=11187 kind=ATH name=Succinct pair=0x4ed65f72a3b6b623adc11349c876c297f70c5710 time=2024-06-28T04:25:38+00:00
-  SKIP: not a V2/V3 pair or contract read failed
+  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
 
 id=3473 kind=ATH name=Trump Rally pair=0x98df67a99762fbabd38f30643527cd2a0c1bea9b time=2024-06-16T03:00:20+00:00
-  SKIP: not a V2/V3 pair or contract read failed
+  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
 
 id=25632 kind=ATH name=GRUG pair=0xb11dbf5f95d636187bb76e11ea060e86366d1550 time=2024-08-02T20:58:49+00:00
-  SKIP: not a V2/V3 pair or contract read failed
+  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
 
 id=11856 kind=ATL name=FART pair=0x2525625e9a3c22265d6a40f95bffc197de6ef106 time=2024-06-29T10:37:07+00:00
-  SKIP: not a V2/V3 pair or contract read failed
+  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
 
 id=10076 kind=ATL name=SCRAT pair=0xbcabf7552754e57f185b9641308757ff9c08497d time=2024-06-26T08:38:59+00:00
-  SKIP: not a V2/V3 pair or contract read failed
+  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
 
 id=12673 kind=ATL name=GORB pair=0x42074eeb17ea7ec971cba3bb9c7ec10bbf6c98cf time=2024-07-01T10:52:55+00:00
-  SKIP: not a V2/V3 pair or contract read failed
+  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
 
 id=5003 kind=ATL name=KHABIB pair=0x282eb00ab8c0e1e4396cd58bd0150200a94195c6 time=2024-06-18T10:02:21+00:00
-  SKIP: not a V2/V3 pair or contract read failed
+  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
 
 id=17432 kind=ATL name=MDGA pair=0x3f5ccabd7ff8b8cf908a4f006d8dafc62fe15660 time=2024-07-15T13:16:24+00:00
-  SKIP: not a V2/V3 pair or contract read failed
+  SKIP: contract read failed or not a V2/V3 pair | last API reply: {"jsonrpc": "2.0", "id": 1, "error": {"code": 3, "message": "execution reverted", "data": "0x"}}
 
-total_api_calls=20 elapsed_s=10
+total_api_calls=21 elapsed_s=11
