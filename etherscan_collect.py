@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-etherscan_collect.py  v1  (stdlib only; needs etherscan_check.py in the same folder)
+etherscan_collect.py  v1.1  (stdlib only; needs etherscan_check.py in the same folder)
 
 Builds the on-chain dataset for the CoinRecords backtest from the Etherscan V2 API (free key).
 For every token in data/coinrecords_posts.txt (random order, so a partial run is an unbiased sample):
@@ -19,7 +19,8 @@ Output lines (| separated, prices are in QUOTE units: ETH for WETH pools, USD fo
   T|token|pool|type|quote|quote_dec|base_dec|supply|first_alert_id|first_block|first_ts|swaps|truncated|res_quote|res_base|calls
   K|token|ts|price|side|qty_quote|liquidity          (ticks)
   C|token|minute_ts|open|high|low|close|buys|sells|vol_quote
-  S|token|reason                                      (skipped token, not retried)
+  S|token|reason                                      (deterministic skip, never retried)
+  R|token|reason                                      (failed, retried in later runs, max 3 tries)
 """
 import glob
 import os
@@ -152,13 +153,23 @@ def process(token, alerts, out_lines):
     return None
 
 
+FINAL = ("no_pool_in_tx", "quote_not_weth_or_stable")   # deterministic skips, never retried
+MAX_TRIES = 3                                          # other failures are retried up to 3 runs
+
+
 def load_done():
-    done = set()
+    done, tries = set(), {}
     for f in glob.glob(os.path.join(OUTDIR, "*.txt")):
         with open(f, encoding="utf-8") as fh:
             for ln in fh:
                 if ln[:2] in ("T|", "S|"):
                     done.add(ln.split("|", 2)[1])
+                elif ln[:2] == "R|":
+                    t = ln.split("|", 2)[1]
+                    tries[t] = tries.get(t, 0) + 1
+    for t, k in tries.items():
+        if k >= MAX_TRIES:
+            done.add(t)
     return done
 
 
@@ -205,6 +216,9 @@ def main():
     done = load_done()
     todo = [t for t in tokens if t not in done]
     print("tokens total=%d done=%d todo=%d" % (len(tokens), len(done), len(todo)))
+    if not todo:
+        print("ALL DONE: every token is already collected. Nothing to do.")
+        return
     os.makedirs(OUTDIR, exist_ok=True)
     out = os.path.join(OUTDIR, "chain_%s.txt" % time.strftime("%Y%m%d_%H%M%S"))
     while os.path.exists(out):
@@ -217,6 +231,10 @@ def main():
             lines = []
             try:
                 reason = process(tok, groups[tok], lines)
+            except ec.DailyLimit as e:
+                print("Daily API cap reached, stopping cleanly:", e)
+                f.write("# stopped: daily cap: %s\n" % e)
+                break
             except Exception as e:  # never stop the run for one token
                 reason = "error_%s" % type(e).__name__
             if reason is None:
@@ -224,7 +242,7 @@ def main():
                 stats["ok"] = stats.get("ok", 0) + 1
                 bad_run = 0
             else:
-                f.write("S|%s|%s\n" % (tok, reason))
+                f.write("%s|%s|%s\n" % ("S" if reason in FINAL else "R", tok, reason))
                 stats[reason] = stats.get(reason, 0) + 1
                 bad_run += 1
                 if bad_run >= 15:
