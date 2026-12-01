@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-etherscan_check.py  v3  (stdlib only)
+etherscan_check.py  v3.1  (stdlib only)
 Validation test of the CoinRecords alerts using real on-chain Swap logs from the
 Etherscan V2 API (free key, Ethereum mainnet, chainid=1).
 
@@ -43,6 +43,10 @@ T_V3_SWAP = "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67"
 T_TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
 
+class DailyLimit(Exception):
+    """Raised when Etherscan says the daily request cap is used up."""
+
+
 def num(s):
     s = str(s)
     return int(s, 16) if s.startswith("0x") else int(s)
@@ -65,7 +69,10 @@ def call(params, tries=6):
             continue
         LAST[0] = d
         msg = str(d.get("result", "")) if isinstance(d, dict) else ""
-        if "rate limit" in msg.lower() or "limit reached" in msg.lower():
+        low = msg.lower()
+        if "daily" in low or "per day" in low:
+            raise DailyLimit(msg)
+        if "rate limit" in low or "limit reached" in low:
             time.sleep(2 * (i + 1))
             continue
         return d
