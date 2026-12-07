@@ -1,0 +1,31 @@
+name: backtest
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["etherscan-collect"]
+    types: [completed]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Backtest
+        env:
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+        run: |
+          python3 backtest.py --selftest
+          mkdir -p reports
+          python3 backtest.py $FORCE --out reports/backtest_report.txt
+      - name: Save report
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add reports/backtest_report.txt || true
+          git commit -m "backtest report" || echo "nothing to commit"
+          git pull --rebase || true
+          git push || echo "nothing to push"
