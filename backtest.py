@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-backtest.py  v1  (stdlib only)
+backtest.py  v1.1  (stdlib only)
 
   --force  re-run even if no new data;  --max-tokens N  use only the first N tokens (time order)
 
@@ -37,6 +37,7 @@ POSTS = "data/coinrecords_posts.txt"
 CHAIN = "data/chain"
 ETH_USD = 3400.0
 REACT = 12
+MIN_VOL_USD = 20.0      # trades/candles with less quote volume than this are ignored for prices (dust)
 FEE = {"v2": 0.003, "v3": 0.01}
 BASIS = ("post", "event")
 DELAYS = (12, 30, 60, 300, 900, 3600)
@@ -59,7 +60,7 @@ EXITS = [("T", s) for s in TIME_EXITS] + [("P", tp, sl) for tp in TPS for sl in 
 
 class Tok:
     __slots__ = ("tok", "pool", "kind", "quote", "dq", "db", "fid", "ts0", "rq", "kts", "kp",
-                 "cm", "ch", "cl", "cc", "cumb", "cums")
+                 "cm", "ch", "cl", "cc", "cvm", "cumb", "cums", "cumv", "rawc", "rawk")
 
 
 def ex_name(e):
@@ -86,26 +87,46 @@ def load_chain():
                     k.tok, k.pool, k.kind, k.quote = c[1], c[2], c[3], c[4]
                     k.dq, k.db, k.fid, k.ts0 = int(c[5]), int(c[6]), c[8], int(c[10])
                     k.rq = None if c[13] == "na" else float(c[13])
-                    k.kts, k.kp = [], []
-                    k.cm, k.ch, k.cl, k.cc, k.cumb, k.cums = [], [], [], [], [0], [0]
+                    k.rawc, k.rawk = [], []
                     toks[c[1]] = k
                 elif t == "K|":
                     c = ln.rstrip("\n").split("|")
                     k = toks.get(c[1])
                     if k is not None:
-                        k.kts.append(int(c[2]))
-                        k.kp.append(float(c[3]))
+                        k.rawk.append((int(c[2]), float(c[3]), float(c[5])))      # ts, price, quote qty
                 elif t == "C|":
-                    c = ln.rstrip("\n").split("|")
+                    c = ln.rstrip("\n").split("|")      # C|token|minute|open|high|low|close|buys|sells|vol
                     k = toks.get(c[1])
                     if k is not None:
-                        k.cm.append(int(c[2]))
-                        k.ch.append(float(c[4]))      # C|token|minute|open|high|low|close|buys|sells|vol
-                        k.cl.append(float(c[5]))
-                        k.cc.append(float(c[6]))
-                        k.cumb.append(k.cumb[-1] + int(c[7]))
-                        k.cums.append(k.cums[-1] + int(c[8]))
-    return {t: k for t, k in toks.items() if k.cm}
+                        k.rawc.append((int(c[2]), float(c[4]), float(c[5]), float(c[6]),
+                                       int(c[7]), int(c[8]), float(c[9])))
+    good, dropped = {}, 0
+    for t, k in toks.items():
+        minq = MIN_VOL_USD / (ETH_USD if k.quote == "WETH" else 1.0)
+        k.kts = [x[0] for x in k.rawk if x[2] >= minq]
+        k.kp = [x[1] for x in k.rawk if x[2] >= minq]
+        k.cvm, k.cumb, k.cums, k.cumv = [], [0], [0], [0.0]
+        k.cm, k.ch, k.cl, k.cc = [], [], [], []
+        for m, h, l, cl_, b_, s_, v in k.rawc:
+            k.cvm.append(m)
+            k.cumb.append(k.cumb[-1] + b_)
+            k.cums.append(k.cums[-1] + s_)
+            k.cumv.append(k.cumv[-1] + v)
+            if v >= minq:
+                k.cm.append(m)
+                k.ch.append(h)
+                k.cl.append(l)
+                k.cc.append(cl_)
+        k.rawc = k.rawk = None
+        if k.cm:
+            good[t] = k
+        else:
+            dropped += 1
+    load_chain.dropped = dropped
+    return good
+
+
+load_chain.dropped = 0
 
 
 def load_posts():
@@ -160,28 +181,35 @@ def scan(k, pe, entry_ts):
 
 
 def exit_price(k, pe, entry_ts, ex, scanned):
+    """(price, exit time) of the chosen exit rule."""
     if ex[0] == "T":
-        return price_at(k, entry_ts + ex[1])
+        t = entry_ts + ex[1]
+        return price_at(k, t), t
     tph, slh = scanned
     ti = tph[TPS.index(ex[1])]
     si = slh[[s for s in SLS if s].index(ex[2])] if ex[2] else None
     if ti is None and si is None:
-        return k.cc[-1]
-    if si is not None and (ti is None or si <= ti):
-        return k.cc[si]
-    return k.cc[ti]
+        return k.cc[-1], k.cm[-1] + 60
+    i = si if (si is not None and (ti is None or si <= ti)) else ti
+    return k.cc[i], k.cm[i] + 60 + REACT
 
 
-def value(k, pe, px, size, gas, p0):
-    """Net return and PnL (USD) of one round trip."""
+def cumv_at(k, t):
+    """Total quote volume traded before time t (upper bound for net pool inflow)."""
+    return k.cumv[bisect.bisect_right(k.cvm, t - 60)]
+
+
+def value(k, pe, px, size, gas, p0, cv_e=0.0, cv_x=0.0):
+    """Net return and PnL (USD) of one round trip. Proceeds can never exceed the pool's quote reserve,
+    which is bounded by the initial reserve plus all quote volume ever traded (cv_*)."""
     qusd = ETH_USD if k.quote == "WETH" else 1.0
     f = FEE[k.kind]
     dx = size / qusd * (1 - f)
     if k.kind == "v2" and k.rq and p0 and p0 > 0 and pe > 0:
-        rq = k.rq * math.sqrt(pe / p0)
+        rq = min(k.rq * math.sqrt(pe / p0), k.rq + cv_e)
         n = (rq / pe) * dx / (rq + dx)
         if px and px > 0:
-            rqx = k.rq * math.sqrt(px / p0)
+            rqx = min(k.rq * math.sqrt(px / p0), k.rq + cv_x)
             nn = n * (1 - f)
             qout = rqx * nn / (rqx / px + nn)
         else:
@@ -189,6 +217,7 @@ def value(k, pe, px, size, gas, p0):
     else:
         n = dx / pe
         qout = n * (1 - f) * px if px and px > 0 else 0.0
+        qout = min(qout, cv_x)               # no reserve information: cannot take out more than ever traded
     net = max(0.0, qout * qusd - gas)
     pnl = net - size - gas
     return pnl / size, pnl
@@ -201,7 +230,7 @@ def liq_usd(k):
 
 
 def new_stat():
-    return [array.array("f"), 0.0]
+    return [array.array("d"), 0.0]
 
 
 def run(trades, stats, cutoff):
@@ -221,15 +250,16 @@ def run(trades, stats, cutoff):
                 for ex in EXITS:
                     if ex[0] == "P" and sc is None:
                         sc = scan(k, pe, ets)
-                    px = exit_price(k, pe, ets, ex, sc)
+                    px, xts = exit_price(k, pe, ets, ex, sc)
                     if px is None:
                         continue
+                    cv_e, cv_x = cumv_at(k, ets), cumv_at(k, xts)
                     for size in SIZES:
                         for ml in MINLIQ:
                             if ml and (lq is None or lq < ml):
                                 continue
                             for gas in GAS:
-                                r, pnl = value(k, pe, px, size, gas, p0)
+                                r, pnl = value(k, pe, px, size, gas, p0, cv_e, cv_x)
                                 s = stats.get((grp, split, (basis, d, ex, size, ml, gas)))
                                 if s is None:
                                     s = stats[(grp, split, (basis, d, ex, size, ml, gas))] = new_stat()
@@ -237,36 +267,43 @@ def run(trades, stats, cutoff):
                                 s[1] += pnl
 
 
-def metrics(arrs, pnl):
+def metrics(arrs, pnl, size=100):
     n = len(arrs)
     if n == 0:
         return None
     srt = sorted(arrs)
+    k = max(1, int(math.ceil(0.01 * n)))
+    body = srt[:-k] if n > k else srt
     return {"n": n, "win": 100.0 * sum(1 for x in arrs if x > 0) / n, "mean": 100.0 * sum(arrs) / n,
-            "med": 100.0 * srt[n // 2], "pnl": pnl, "rug": 100.0 * sum(1 for x in arrs if x <= -0.9) / n,
-            "big": 100.0 * sum(1 for x in arrs if x >= 1.0) / n}
+            "med": 100.0 * srt[n // 2], "p25": 100.0 * srt[n // 4], "p75": 100.0 * srt[(3 * n) // 4],
+            "pnl": pnl, "rug": 100.0 * sum(1 for x in arrs if x <= -0.9) / n,
+            "big": 100.0 * sum(1 for x in arrs if x >= 1.0) / n,
+            "tmean": 100.0 * sum(body) / len(body), "rpnl": size * sum(body),
+            "top1": (100.0 * sum(srt[-k:]) / sum(arrs)) if sum(arrs) > 0 else 0.0}
 
 
 def merge(stats, grp, cfg, splits=("train", "test")):
-    arr, pnl = array.array("f"), 0.0
+    arr, pnl = array.array("d"), 0.0
     for sp in splits:
         s = stats.get((grp, sp, cfg))
         if s:
             arr.extend(s[0])
             pnl += s[1]
-    return metrics(arr, pnl)
+    return metrics(arr, pnl, cfg[3])
 
 
 def fmt(m):
     if not m:
         return "n=0"
-    return "n=%d win=%.0f%% mean=%+.1f%% med=%+.1f%% PnL=%+.0f$ rug=%.0f%% big(+100%%)=%.1f%%" % (
-        m["n"], m["win"], m["mean"], m["med"], m["pnl"], m["rug"], m["big"])
+    return ("n=%d win=%.0f%% median=%+.1f%% [p25 %+.0f%% p75 %+.0f%%] mean=%+.1f%% trimmed-mean(-top1%%)=%+.1f%% "
+            "PnL=%+.0f$ robustPnL=%+.0f$ rug=%.0f%% big(+100%%)=%.1f%% top1%%-share=%.0f%%") % (
+        m["n"], m["win"], m["med"], m["p25"], m["p75"], m["mean"], m["tmean"], m["pnl"], m["rpnl"],
+        m["rug"], m["big"], m["top1"])
 
 
 def report(stats, trades_by_grp, toks, lags, out):
     L = []
-    L.append("BACKTEST REPORT v1  (plain text; ranked by profit)")
+    L.append("BACKTEST REPORT v1.1  (plain text; ranked by robust profit)")
     L.append("=" * 78)
     kinds = defaultdict(int)
     quotes = defaultdict(int)
@@ -276,6 +313,7 @@ def report(stats, trades_by_grp, toks, lags, out):
         quotes[k.quote] += 1
         resna += 1 if (k.kind == "v2" and not k.rq) else 0
     L.append("SIGNATURE tokens=%d files=%d" % (len(toks), len(glob.glob(os.path.join(CHAIN, "*.txt")))))
+    L.append("tokens dropped (no trade >= $%d): %d" % (MIN_VOL_USD, load_chain.dropped))
     L.append("DATA: tokens with on-chain data=%d | pools %s | quote %s | V2 without reserves=%d" % (
         len(toks), dict(kinds), dict(quotes), resna))
     if lags:
@@ -283,6 +321,9 @@ def report(stats, trades_by_grp, toks, lags, out):
         q = lambda p: lags[int(p * (len(lags) - 1))]
         L.append("CHANNEL LAG (post time minus on-chain event time, seconds): p10=%d median=%d p90=%d" % (
             q(0.1), q(0.5), q(0.9)))
+    L.append("v1.1 FIXES: prices from trades below $%d quote volume are ignored (dust); pool reserves are capped by "
+             "initial reserve + all volume traded, so proceeds can never exceed what the pool could pay; lists are "
+             "ranked by ROBUST profit (best 1%% of trades removed)." % MIN_VOL_USD)
     L.append("ASSUMPTIONS: ETH=%d USD constant; fee V2 0.3%% / V3 1%%; V2 impact from reserves at the alert,"
              " scaled by sqrt(price); V3 and unknown reserves = no depth info; reaction %ds on TP/SL;"
              " liquidity removal NOT visible; each token traded once (first alert)." % (ETH_USD, REACT))
@@ -303,10 +344,10 @@ def report(stats, trades_by_grp, toks, lags, out):
             mt = merge(stats, grp, c, ("train",))
             ms = merge(stats, grp, c, ("test",))
             if mt and mt["n"] >= 50:
-                rows.append((mt["pnl"], c, mt, ms))
+                rows.append((mt["rpnl"], c, mt, ms))
                 if ms and ms["n"] >= 30:
                     tot_both += 1
-                    pos_both += 1 if (mt["pnl"] > 0 and ms["pnl"] > 0) else 0
+                    pos_both += 1 if (mt["rpnl"] > 0 and ms["rpnl"] > 0) else 0
         rows.sort(key=lambda r: -r[0])
         if not rows:
             L.append("  not enough trades in this group yet")
@@ -316,13 +357,13 @@ def report(stats, trades_by_grp, toks, lags, out):
             bs, bml, bg, len(rows)))
         L.append("  profitable on BOTH train and test: %d of %d (a high count suggests a real effect, a low one suggests luck)" % (
             pos_both, tot_both))
-        L.append("  TOP 15 BY TRAIN PROFIT (then what happened on TEST):")
+        L.append("  TOP 15 BY TRAIN ROBUST PROFIT (total PnL after removing the best 1% of trades), then TEST:")
         for i, (_, c, mt, ms) in enumerate(rows[:15], 1):
             L.append("   %2d. basis=%s delay=%ss exit=[%s]" % (i, c[0], c[1], ex_name(c[2])))
             L.append("       TRAIN %s" % fmt(mt))
             L.append("       TEST  %s" % fmt(ms))
         pr = [r for r in rows if r[3] and r[3]["n"] >= 30]
-        pr.sort(key=lambda r: -r[3]["pnl"])
+        pr.sort(key=lambda r: -r[3]["rpnl"])
         L.append("  BEST 5 ON TEST ONLY (information only; picking on test is NOT valid evidence):")
         for i, (_, c, mt, ms) in enumerate(pr[:5], 1):
             L.append("   %d. basis=%s delay=%ss exit=[%s] | TEST %s" % (i, c[0], c[1], ex_name(c[2]), fmt(ms)))
@@ -335,9 +376,10 @@ def report(stats, trades_by_grp, toks, lags, out):
                         cc = (c[0], c[1], c[2], size, ml, gas)
                         a1, a2 = merge(stats, grp, cc, ("train",)), merge(stats, grp, cc, ("test",))
                         if a1:
-                            L.append("     size=$%d minliq=$%d gas=$%d | TRAIN n=%d mean=%+.1f%% PnL=%+.0f$ | TEST n=%d mean=%+.1f%% PnL=%+.0f$" % (
-                                size, ml, gas, a1["n"], a1["mean"], a1["pnl"],
-                                a2["n"] if a2 else 0, a2["mean"] if a2 else 0.0, a2["pnl"] if a2 else 0.0))
+                            L.append("     size=$%d minliq=$%d gas=$%d | TRAIN n=%d median=%+.1f%% trimmed=%+.1f%% robustPnL=%+.0f$ | TEST n=%d median=%+.1f%% trimmed=%+.1f%% robustPnL=%+.0f$" % (
+                                size, ml, gas, a1["n"], a1["med"], a1["tmean"], a1["rpnl"],
+                                a2["n"] if a2 else 0, a2["med"] if a2 else 0.0, a2["tmean"] if a2 else 0.0,
+                                a2["rpnl"] if a2 else 0.0))
         L.append("  BASELINE %s" % cfg_name(BASE))
         L.append("       ALL   %s" % fmt(merge(stats, grp, BASE)))
         L.append("  ONE-FACTOR (others at baseline), all trades:")
@@ -351,7 +393,7 @@ def report(stats, trades_by_grp, toks, lags, out):
                 c[pos] = v
                 m = merge(stats, grp, tuple(c))
                 if m:
-                    res.append((m["pnl"], v, m))
+                    res.append((m["rpnl"], v, m))
             res.sort(key=lambda r: -r[0])
             for _, v, m in res[:8 if name == "exit" else 99]:
                 label = ex_name(v) if name == "exit" else str(v)
@@ -371,7 +413,7 @@ def report(stats, trades_by_grp, toks, lags, out):
 
 
 def sells_before(k, ts):
-    i = bisect.bisect_right(k.cm, ts - 60)
+    i = bisect.bisect_right(k.cvm, ts - 60)
     return k.cums[i], k.cumb[i]
 
 
@@ -380,22 +422,30 @@ def selftest():
     k.tok, k.pool, k.kind, k.quote, k.dq, k.db, k.fid, k.ts0, k.rq = "t", "p", "v3", "WETH", 18, 18, "1", 1000, None
     k.kts, k.kp = [1000], [1.0]
     k.cm, k.ch, k.cl, k.cc = [1020, 1080], [1.2, 1.6], [0.9, 1.1], [1.1, 1.5]
-    k.cumb, k.cums = [0, 1, 2], [0, 0, 1]
+    k.cvm, k.cumb, k.cums, k.cumv = [1020, 1080], [0, 1, 2], [0, 0, 1], [0.0, 0.5, 1.0]
+    assert price_at(k, 1005) == 1.0
     tph, slh = scan(k, 1.0, 1020)
     assert tph == [1, None, None], tph
     assert slh == [None, None, None], slh
-    assert exit_price(k, 1.0, 1020, ("P", 0.5, 0.2), (tph, slh)) == 1.5
-    assert exit_price(k, 1.0, 1020, ("P", 3.0, None), (tph, slh)) == 1.5   # never triggers -> last close
-    # V3 round trip without gas: ret = 2*(1-f)^2 - 1
-    r, pnl = value(k, 1.0, 2.0, 100, 0, 1.0)
+    assert exit_price(k, 1.0, 1020, ("P", 0.5, 0.2), (tph, slh)) == (1.5, 1080 + 60 + REACT)
+    assert exit_price(k, 1.0, 1020, ("P", 3.0, None), (tph, slh)) == (1.5, 1140)   # never triggers -> last close
+    # V3 round trip: ret = 2*(1-f)^2 - 1 when the pool had enough traded volume to pay
+    r, pnl = value(k, 1.0, 2.0, 100, 0, 1.0, 0.0, 1e9)
     assert abs(r - (2 * (1 - 0.01) ** 2 - 1)) < 1e-9, r
+    # NEW: absurd exit price but almost no volume traded -> proceeds are capped by the volume (no fantasy profit)
+    r_cap, _ = value(k, 1.0, 1e9, 100, 0, 1.0, 0.0, 0.01)
+    assert r_cap < 0.0, r_cap
     # V2 with huge reserves behaves like fee-only
     k.kind, k.rq = "v2", 1e9
-    r2, _ = value(k, 1.0, 2.0, 100, 0, 1.0)
+    r2, _ = value(k, 1.0, 2.0, 100, 0, 1.0, 0.0, 1e9)
     assert abs(r2 - (2 * (1 - 0.003) ** 2 - 1)) < 1e-3, r2
+    # V2 small pool: price x1e6 artifact cannot pay more than reserve + volume
+    k.rq = 10.0
+    r3, p3 = value(k, 1.0, 1e6, 100, 0, 1.0, 0.0, 5.0)
+    assert p3 < 15.0 * 3400, p3                       # <= 15 ETH ever in the pool
     # total loss: gas is paid on entry only
-    r3, p3 = value(k, 1.0, 0.0, 100, 5, 1.0)
-    assert abs(p3 + 105) < 1e-9, p3
+    r4, p4 = value(k, 1.0, 0.0, 100, 5, 1.0)
+    assert abs(p4 + 105) < 1e-9, p4
     assert sells_before(k, 1100) == (0, 1) and sells_before(k, 1200) == (1, 2)
     print("selftest OK")
 
