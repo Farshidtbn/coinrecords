@@ -1,0 +1,36 @@
+name: etherscan-liquidity
+on:
+  schedule:
+    - cron: "47 3,15 * * *"
+  workflow_dispatch:
+    inputs:
+      max_calls:
+        description: "API call budget for this run (free cap is 100000 per day)"
+        default: "45000"
+permissions:
+  contents: write
+concurrency:
+  group: etherscan-collect
+  cancel-in-progress: false
+jobs:
+  liquidity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect pool reserve timelines
+        env:
+          ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+          MAXC: ${{ inputs.max_calls }}
+        run: |
+          mkdir -p data/liq
+          python3 etherscan_liquidity.py --max-calls "${MAXC:-45000}" --max-minutes 330
+      - name: Save data in repo
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/liq/ || true
+          git commit -m "pool reserve timelines" || echo "nothing to commit"
+          git pull --rebase || true
+          git push || echo "nothing to push"
