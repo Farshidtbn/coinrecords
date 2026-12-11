@@ -1,18 +1,18 @@
-BACKTEST REPORT v1.1  (plain text; ranked by robust profit)
+BACKTEST REPORT v1.2  (plain text; ranked by robust profit)
 ==============================================================================
 SIGNATURE tokens=11454 files=6
 tokens dropped (no trade >= $20): 1321
 DATA: tokens with on-chain data=11454 | pools {'v3': 950, 'v2': 10504} | quote {'WETH': 11159, 'USDC': 123, 'USDT': 170, 'DAI': 2} | V2 without reserves=0
 CHANNEL LAG (post time minus on-chain event time, seconds): p10=10 median=18 p90=27
-v1.1 FIXES: prices from trades below $20 quote volume are ignored (dust); pool reserves are capped by initial reserve + all volume traded, so proceeds can never exceed what the pool could pay; lists are ranked by ROBUST profit (best 1% of trades removed).
+v1.2 EXTRAS: sizes $10-$500, cheap-gas scenario ($0.5), trailing stops, liquidity curve, outcome distribution, capacity by liquidity band. v1.1 FIXES: prices from trades below $20 quote volume are ignored (dust); pool reserves are capped by initial reserve + all volume traded, so proceeds can never exceed what the pool could pay; lists are ranked by ROBUST profit (best 1% of trades removed).
 ASSUMPTIONS: ETH=3400 USD constant; fee V2 0.3% / V3 1%; V2 impact from reserves at the alert, scaled by sqrt(price); V3 and unknown reserves = no depth info; reaction 12s on TP/SL; liquidity removal NOT visible; each token traded once (first alert).
 RANKING: configs ranked on TRAIN (first 60% of tokens in time); TEST (last 40%) shown next to it.
 rug = trades losing >= 90%; big = trades gaining >= +100%. Gas is included, so a total loss can be a little below -100%. Past results do not guarantee the future.
 
 ##############################################################################
 GROUP A_fresh: first alert = ATH, previous low < 1 h earlier (fresh launch) | tokens=6711
-  signal configs (basis x delay x exit) at baseline costs size=$100 minliq=$5000 gas=$3, >=50 train trades: 240
-  profitable on BOTH train and test: 110 of 240 (a high count suggests a real effect, a low one suggests luck)
+  signal configs (basis x delay x exit) at baseline costs size=$100 minliq=$5000 gas=$3, >=50 train trades: 280
+  profitable on BOTH train and test: 140 of 280 (a high count suggests a real effect, a low one suggests luck)
   TOP 15 BY TRAIN ROBUST PROFIT (total PnL after removing the best 1% of trades), then TEST:
     1. basis=event delay=12s exit=[hold 1d]
        TRAIN n=631 win=20% median=-85.7% [p25 -97% p75 -28%] mean=+484.5% trimmed-mean(-top1%)=+124.3% PnL=+305703$ robustPnL=+77583$ rug=43% big(+100%)=14.4% top1%-share=75%
@@ -64,65 +64,108 @@ GROUP A_fresh: first alert = ATH, previous low < 1 h earlier (fresh launch) | to
    2. basis=event delay=12s exit=[hold 4h] | TEST n=415 win=29% median=-69.3% [p25 -93% p75 +25%] mean=+169.5% trimmed-mean(-top1%)=+60.6% PnL=+70326$ robustPnL=+24852$ rug=29% big(+100%)=15.2% top1%-share=65%
    3. basis=event delay=12s exit=[hold 30m] | TEST n=415 win=44% median=-13.1% [p25 -64% p75 +86%] mean=+114.9% trimmed-mean(-top1%)=+52.3% PnL=+47676$ robustPnL=+21452$ rug=11% big(+100%)=23.6% top1%-share=55%
    4. basis=post delay=12s exit=[hold 1h] | TEST n=415 win=40% median=-28.7% [p25 -80% p75 +60%] mean=+115.8% trimmed-mean(-top1%)=+51.7% PnL=+48037$ robustPnL=+21210$ rug=19% big(+100%)=21.2% top1%-share=56%
-   5. basis=event delay=30s exit=[hold 1h] | TEST n=415 win=40% median=-27.8% [p25 -80% p75 +57%] mean=+116.9% trimmed-mean(-top1%)=+49.8% PnL=+48498$ robustPnL=+20401$ rug=19% big(+100%)=21.2% top1%-share=58%
+   5. basis=event delay=12s exit=[TRAIL(after +0%) 50% below peak, initial SL none] | TEST n=415 win=42% median=-17.5% [p25 -51% p75 +56%] mean=+112.4% trimmed-mean(-top1%)=+51.5% PnL=+46661$ robustPnL=+21112$ rug=0% big(+100%)=19.0% top1%-share=55%
   COST GRID for the 3 best train signal configs (size x min liquidity x gas), train / test:
    signal: basis=event delay=12s exit=[hold 1d]
+     size=$10 minliq=$0 gas=$0 | TRAIN n=4017 median=-105.0% trimmed=-65.7% robustPnL=-26114$ | TEST n=2676 median=-105.0% trimmed=-82.6% robustPnL=-21876$
+     size=$10 minliq=$0 gas=$3 | TRAIN n=4017 median=-130.0% trimmed=-95.6% robustPnL=-38011$ | TEST n=2676 median=-130.0% trimmed=-111.6% robustPnL=-29557$
+     size=$10 minliq=$5000 gas=$0 | TRAIN n=631 median=-89.0% trimmed=+136.9% robustPnL=+8541$ | TEST n=415 median=-88.5% trimmed=+17.4% robustPnL=+714$
+     size=$10 minliq=$5000 gas=$3 | TRAIN n=631 median=-130.0% trimmed=+97.2% robustPnL=+6063$ | TEST n=415 median=-130.0% trimmed=-22.1% robustPnL=-908$
+     size=$10 minliq=$20000 gas=$0 | TRAIN n=59 median=+58.9% trimmed=+1249.4% robustPnL=+7246$ | TEST n=36 median=+266.9% trimmed=+771.2% robustPnL=+2699$
+     size=$10 minliq=$20000 gas=$3 | TRAIN n=59 median=+8.9% trimmed=+1201.8% robustPnL=+6970$ | TEST n=36 median=+216.9% trimmed=+725.2% robustPnL=+2538$
+     size=$25 minliq=$0 gas=$0 | TRAIN n=4017 median=-102.0% trimmed=-64.1% robustPnL=-63699$ | TEST n=2676 median=-102.0% trimmed=-80.0% robustPnL=-52983$
      size=$25 minliq=$0 gas=$3 | TRAIN n=4017 median=-112.0% trimmed=-76.6% robustPnL=-76091$ | TEST n=2676 median=-112.0% trimmed=-92.1% robustPnL=-60981$
-     size=$25 minliq=$0 gas=$10 | TRAIN n=4017 median=-140.0% trimmed=-108.9% robustPnL=-108284$ | TEST n=2676 median=-140.0% trimmed=-123.6% robustPnL=-81826$
+     size=$25 minliq=$5000 gas=$0 | TRAIN n=631 median=-83.1% trimmed=+139.7% robustPnL=+21801$ | TEST n=415 median=-82.7% trimmed=+22.2% robustPnL=+2277$
      size=$25 minliq=$5000 gas=$3 | TRAIN n=631 median=-103.1% trimmed=+121.3% robustPnL=+18924$ | TEST n=415 median=-102.7% trimmed=+3.9% robustPnL=+399$
-     size=$25 minliq=$5000 gas=$10 | TRAIN n=631 median=-140.0% trimmed=+80.5% robustPnL=+12559$ | TEST n=415 median=-140.0% trimmed=-36.7% robustPnL=-3766$
+     size=$25 minliq=$20000 gas=$0 | TRAIN n=59 median=+64.4% trimmed=+1246.8% robustPnL=+18079$ | TEST n=36 median=+272.0% trimmed=+773.8% robustPnL=+6770$
      size=$25 minliq=$20000 gas=$3 | TRAIN n=59 median=+44.4% trimmed=+1227.2% robustPnL=+17794$ | TEST n=36 median=+252.0% trimmed=+754.2% robustPnL=+6599$
-     size=$25 minliq=$20000 gas=$10 | TRAIN n=59 median=-11.6% trimmed=+1175.1% robustPnL=+17039$ | TEST n=36 median=+196.0% trimmed=+704.8% robustPnL=+6167$
+     size=$100 minliq=$0 gas=$0 | TRAIN n=4017 median=-100.5% trimmed=-68.2% robustPnL=-270977$ | TEST n=2676 median=-100.5% trimmed=-79.9% robustPnL=-211778$
      size=$100 minliq=$0 gas=$3 | TRAIN n=4017 median=-103.0% trimmed=-71.3% robustPnL=-283647$ | TEST n=2676 median=-103.0% trimmed=-83.0% robustPnL=-219971$
-     size=$100 minliq=$0 gas=$10 | TRAIN n=4017 median=-110.0% trimmed=-80.0% robustPnL=-317961$ | TEST n=2676 median=-110.0% trimmed=-91.4% robustPnL=-242207$
+     size=$100 minliq=$5000 gas=$0 | TRAIN n=631 median=-80.7% trimmed=+129.3% robustPnL=+80689$ | TEST n=415 median=-80.0% trimmed=+20.3% robustPnL=+8307$
      size=$100 minliq=$5000 gas=$3 | TRAIN n=631 median=-85.7% trimmed=+124.3% robustPnL=+77583$ | TEST n=415 median=-85.0% trimmed=+15.3% robustPnL=+6267$
-     size=$100 minliq=$5000 gas=$10 | TRAIN n=631 median=-99.7% trimmed=+111.3% robustPnL=+69465$ | TEST n=415 median=-99.0% trimmed=+2.4% robustPnL=+982$
+     size=$100 minliq=$20000 gas=$0 | TRAIN n=59 median=+65.0% trimmed=+1209.4% robustPnL=+70148$ | TEST n=36 median=+270.5% trimmed=+759.8% robustPnL=+26594$
      size=$100 minliq=$20000 gas=$3 | TRAIN n=59 median=+60.0% trimmed=+1204.5% robustPnL=+69859$ | TEST n=36 median=+265.5% trimmed=+754.8% robustPnL=+26419$
-     size=$100 minliq=$20000 gas=$10 | TRAIN n=59 median=+46.0% trimmed=+1190.7% robustPnL=+69059$ | TEST n=36 median=+251.5% trimmed=+741.0% robustPnL=+25936$
+     size=$500 minliq=$0 gas=$0 | TRAIN n=4017 median=-100.1% trimmed=-76.5% robustPnL=-1519833$ | TEST n=2676 median=-100.1% trimmed=-84.5% robustPnL=-1119083$
      size=$500 minliq=$0 gas=$3 | TRAIN n=4017 median=-100.6% trimmed=-77.1% robustPnL=-1532528$ | TEST n=2676 median=-100.6% trimmed=-85.1% robustPnL=-1127296$
-     size=$500 minliq=$0 gas=$10 | TRAIN n=4017 median=-102.0% trimmed=-78.8% robustPnL=-1567527$ | TEST n=2676 median=-102.0% trimmed=-86.8% robustPnL=-1150019$
+     size=$500 minliq=$5000 gas=$0 | TRAIN n=631 median=-82.6% trimmed=+83.3% robustPnL=+260047$ | TEST n=415 median=-81.7% trimmed=+1.9% robustPnL=+3794$
      size=$500 minliq=$5000 gas=$3 | TRAIN n=631 median=-83.6% trimmed=+82.3% robustPnL=+256927$ | TEST n=415 median=-82.7% trimmed=+0.9% robustPnL=+1744$
-     size=$500 minliq=$5000 gas=$10 | TRAIN n=631 median=-86.4% trimmed=+79.6% robustPnL=+248216$ | TEST n=415 median=-85.5% trimmed=-1.9% robustPnL=-3980$
+     size=$500 minliq=$20000 gas=$0 | TRAIN n=59 median=+56.1% trimmed=+1038.6% robustPnL=+301198$ | TEST n=36 median=+249.2% trimmed=+683.2% robustPnL=+119556$
      size=$500 minliq=$20000 gas=$3 | TRAIN n=59 median=+55.1% trimmed=+1037.6% robustPnL=+300908$ | TEST n=36 median=+248.2% trimmed=+682.2% robustPnL=+119381$
-     size=$500 minliq=$20000 gas=$10 | TRAIN n=59 median=+52.3% trimmed=+1034.8% robustPnL=+300099$ | TEST n=36 median=+245.4% trimmed=+679.4% robustPnL=+118891$
    signal: basis=event delay=12s exit=[hold 4h]
+     size=$10 minliq=$0 gas=$0 | TRAIN n=4017 median=-105.0% trimmed=-64.9% robustPnL=-25793$ | TEST n=2676 median=-105.0% trimmed=-78.4% robustPnL=-20760$
+     size=$10 minliq=$0 gas=$3 | TRAIN n=4017 median=-130.0% trimmed=-95.7% robustPnL=-38045$ | TEST n=2676 median=-130.0% trimmed=-108.2% robustPnL=-28657$
+     size=$10 minliq=$5000 gas=$0 | TRAIN n=631 median=-77.2% trimmed=+136.2% robustPnL=+8496$ | TEST n=415 median=-72.2% trimmed=+65.5% robustPnL=+2685$
+     size=$10 minliq=$5000 gas=$3 | TRAIN n=631 median=-127.2% trimmed=+93.4% robustPnL=+5830$ | TEST n=415 median=-122.2% trimmed=+22.7% robustPnL=+932$
+     size=$10 minliq=$20000 gas=$0 | TRAIN n=59 median=+115.2% trimmed=+960.1% robustPnL=+5569$ | TEST n=36 median=+271.1% trimmed=+726.2% robustPnL=+2542$
+     size=$10 minliq=$20000 gas=$3 | TRAIN n=59 median=+65.2% trimmed=+911.5% robustPnL=+5287$ | TEST n=36 median=+221.1% trimmed=+677.8% robustPnL=+2372$
+     size=$25 minliq=$0 gas=$0 | TRAIN n=4017 median=-102.0% trimmed=-63.5% robustPnL=-63152$ | TEST n=2676 median=-102.0% trimmed=-76.1% robustPnL=-50376$
      size=$25 minliq=$0 gas=$3 | TRAIN n=4017 median=-112.0% trimmed=-76.2% robustPnL=-75784$ | TEST n=2676 median=-112.0% trimmed=-88.3% robustPnL=-58507$
-     size=$25 minliq=$0 gas=$10 | TRAIN n=4017 median=-140.0% trimmed=-109.5% robustPnL=-108856$ | TEST n=2676 median=-140.0% trimmed=-120.7% robustPnL=-79954$
+     size=$25 minliq=$5000 gas=$0 | TRAIN n=631 median=-71.4% trimmed=+139.2% robustPnL=+21721$ | TEST n=415 median=-66.4% trimmed=+69.9% robustPnL=+7161$
      size=$25 minliq=$5000 gas=$3 | TRAIN n=631 median=-91.4% trimmed=+120.2% robustPnL=+18750$ | TEST n=415 median=-86.4% trimmed=+50.9% robustPnL=+5222$
-     size=$25 minliq=$5000 gas=$10 | TRAIN n=631 median=-140.0% trimmed=+75.8% robustPnL=+11820$ | TEST n=415 median=-140.0% trimmed=+6.1% robustPnL=+621$
+     size=$25 minliq=$20000 gas=$0 | TRAIN n=59 median=+120.9% trimmed=+961.7% robustPnL=+13944$ | TEST n=36 median=+276.1% trimmed=+727.5% robustPnL=+6365$
      size=$25 minliq=$20000 gas=$3 | TRAIN n=59 median=+100.9% trimmed=+941.9% robustPnL=+13658$ | TEST n=36 median=+256.1% trimmed=+707.5% robustPnL=+6191$
-     size=$25 minliq=$20000 gas=$10 | TRAIN n=59 median=+44.9% trimmed=+888.3% robustPnL=+12881$ | TEST n=36 median=+200.1% trimmed=+654.6% robustPnL=+5728$
+     size=$100 minliq=$0 gas=$0 | TRAIN n=4017 median=-100.5% trimmed=-66.1% robustPnL=-262695$ | TEST n=2676 median=-100.5% trimmed=-76.5% robustPnL=-202609$
      size=$100 minliq=$0 gas=$3 | TRAIN n=4017 median=-103.0% trimmed=-69.3% robustPnL=-275510$ | TEST n=2676 median=-103.0% trimmed=-79.6% robustPnL=-210871$
-     size=$100 minliq=$0 gas=$10 | TRAIN n=4017 median=-110.0% trimmed=-78.0% robustPnL=-310317$ | TEST n=2676 median=-110.0% trimmed=-88.1% robustPnL=-233377$
+     size=$100 minliq=$5000 gas=$0 | TRAIN n=631 median=-69.2% trimmed=+129.3% robustPnL=+80688$ | TEST n=415 median=-64.3% trimmed=+65.6% robustPnL=+26896$
      size=$100 minliq=$5000 gas=$3 | TRAIN n=631 median=-74.2% trimmed=+124.3% robustPnL=+77574$ | TEST n=415 median=-69.3% trimmed=+60.6% robustPnL=+24852$
-     size=$100 minliq=$5000 gas=$10 | TRAIN n=631 median=-88.2% trimmed=+110.9% robustPnL=+69212$ | TEST n=415 median=-83.3% trimmed=+47.3% robustPnL=+19398$
+     size=$100 minliq=$20000 gas=$0 | TRAIN n=59 median=+122.6% trimmed=+943.2% robustPnL=+54708$ | TEST n=36 median=+274.6% trimmed=+707.8% robustPnL=+24774$
      size=$100 minliq=$20000 gas=$3 | TRAIN n=59 median=+117.6% trimmed=+938.2% robustPnL=+54418$ | TEST n=36 median=+269.6% trimmed=+702.8% robustPnL=+24599$
-     size=$100 minliq=$20000 gas=$10 | TRAIN n=59 median=+103.6% trimmed=+924.4% robustPnL=+53616$ | TEST n=36 median=+255.6% trimmed=+688.8% robustPnL=+24110$
+     size=$500 minliq=$0 gas=$0 | TRAIN n=4017 median=-100.1% trimmed=-74.0% robustPnL=-1471113$ | TEST n=2676 median=-100.1% trimmed=-80.9% robustPnL=-1071781$
      size=$500 minliq=$0 gas=$3 | TRAIN n=4017 median=-100.6% trimmed=-74.6% robustPnL=-1483943$ | TEST n=2676 median=-100.6% trimmed=-81.5% robustPnL=-1080058$
-     size=$500 minliq=$0 gas=$10 | TRAIN n=4017 median=-102.0% trimmed=-76.4% robustPnL=-1519195$ | TEST n=2676 median=-102.0% trimmed=-83.3% robustPnL=-1102883$
+     size=$500 minliq=$5000 gas=$0 | TRAIN n=631 median=-72.4% trimmed=+82.3% robustPnL=+256694$ | TEST n=415 median=-68.4% trimmed=+36.6% robustPnL=+75009$
      size=$500 minliq=$5000 gas=$3 | TRAIN n=631 median=-73.4% trimmed=+81.3% robustPnL=+253574$ | TEST n=415 median=-69.4% trimmed=+35.6% robustPnL=+72959$
-     size=$500 minliq=$5000 gas=$10 | TRAIN n=631 median=-76.2% trimmed=+78.5% robustPnL=+244843$ | TEST n=415 median=-72.2% trimmed=+32.8% robustPnL=+67225$
+     size=$500 minliq=$20000 gas=$0 | TRAIN n=59 median=+116.7% trimmed=+846.6% robustPnL=+245511$ | TEST n=36 median=+252.9% trimmed=+610.8% robustPnL=+106884$
      size=$500 minliq=$20000 gas=$3 | TRAIN n=59 median=+115.7% trimmed=+845.6% robustPnL=+245221$ | TEST n=36 median=+251.9% trimmed=+609.8% robustPnL=+106709$
-     size=$500 minliq=$20000 gas=$10 | TRAIN n=59 median=+112.9% trimmed=+842.8% robustPnL=+244409$ | TEST n=36 median=+249.1% trimmed=+607.0% robustPnL=+106219$
    signal: basis=event delay=30s exit=[hold 4h]
+     size=$10 minliq=$0 gas=$0 | TRAIN n=4020 median=-105.0% trimmed=-65.3% robustPnL=-25989$ | TEST n=2679 median=-105.0% trimmed=-79.4% robustPnL=-21047$
+     size=$10 minliq=$0 gas=$3 | TRAIN n=4020 median=-130.0% trimmed=-96.1% robustPnL=-38229$ | TEST n=2679 median=-130.0% trimmed=-109.2% robustPnL=-28950$
+     size=$10 minliq=$5000 gas=$0 | TRAIN n=631 median=-77.1% trimmed=+118.1% robustPnL=+7370$ | TEST n=415 median=-74.4% trimmed=+48.5% robustPnL=+1990$
+     size=$10 minliq=$5000 gas=$3 | TRAIN n=631 median=-127.1% trimmed=+75.7% robustPnL=+4724$ | TEST n=415 median=-124.4% trimmed=+5.9% robustPnL=+241$
+     size=$10 minliq=$20000 gas=$0 | TRAIN n=59 median=+122.0% trimmed=+780.2% robustPnL=+4525$ | TEST n=36 median=+202.8% trimmed=+643.2% robustPnL=+2251$
+     size=$10 minliq=$20000 gas=$3 | TRAIN n=59 median=+72.0% trimmed=+731.5% robustPnL=+4242$ | TEST n=36 median=+152.8% trimmed=+595.1% robustPnL=+2083$
+     size=$25 minliq=$0 gas=$0 | TRAIN n=4020 median=-102.0% trimmed=-64.0% robustPnL=-63660$ | TEST n=2679 median=-102.0% trimmed=-77.0% robustPnL=-51069$
      size=$25 minliq=$0 gas=$3 | TRAIN n=4020 median=-112.0% trimmed=-76.7% robustPnL=-76307$ | TEST n=2679 median=-112.0% trimmed=-89.3% robustPnL=-59215$
-     size=$25 minliq=$0 gas=$10 | TRAIN n=4020 median=-140.0% trimmed=-109.9% robustPnL=-109352$ | TEST n=2679 median=-140.0% trimmed=-121.7% robustPnL=-80668$
+     size=$25 minliq=$5000 gas=$0 | TRAIN n=631 median=-71.3% trimmed=+121.4% robustPnL=+18940$ | TEST n=415 median=-68.5% trimmed=+53.2% robustPnL=+5455$
      size=$25 minliq=$5000 gas=$3 | TRAIN n=631 median=-91.3% trimmed=+102.4% robustPnL=+15969$ | TEST n=415 median=-88.5% trimmed=+34.3% robustPnL=+3517$
-     size=$25 minliq=$5000 gas=$10 | TRAIN n=631 median=-140.0% trimmed=+58.3% robustPnL=+9089$ | TEST n=415 median=-140.0% trimmed=-10.3% robustPnL=-1060$
+     size=$25 minliq=$20000 gas=$0 | TRAIN n=59 median=+127.2% trimmed=+783.2% robustPnL=+11356$ | TEST n=36 median=+208.7% trimmed=+645.5% robustPnL=+5648$
      size=$25 minliq=$20000 gas=$3 | TRAIN n=59 median=+107.2% trimmed=+763.4% robustPnL=+11070$ | TEST n=36 median=+188.7% trimmed=+625.8% robustPnL=+5475$
-     size=$25 minliq=$20000 gas=$10 | TRAIN n=59 median=+51.2% trimmed=+709.7% robustPnL=+10290$ | TEST n=36 median=+132.7% trimmed=+573.0% robustPnL=+5013$
+     size=$100 minliq=$0 gas=$0 | TRAIN n=4020 median=-100.5% trimmed=-66.7% robustPnL=-265559$ | TEST n=2679 median=-100.5% trimmed=-77.2% robustPnL=-204683$
      size=$100 minliq=$0 gas=$3 | TRAIN n=4020 median=-103.0% trimmed=-70.0% robustPnL=-278391$ | TEST n=2679 median=-103.0% trimmed=-80.3% robustPnL=-212960$
-     size=$100 minliq=$0 gas=$10 | TRAIN n=4020 median=-110.0% trimmed=-78.7% robustPnL=-313244$ | TEST n=2679 median=-110.0% trimmed=-88.8% robustPnL=-235507$
+     size=$100 minliq=$5000 gas=$0 | TRAIN n=631 median=-69.0% trimmed=+112.5% robustPnL=+70198$ | TEST n=415 median=-66.5% trimmed=+50.4% robustPnL=+20652$
      size=$100 minliq=$5000 gas=$3 | TRAIN n=631 median=-74.0% trimmed=+107.5% robustPnL=+67082$ | TEST n=415 median=-71.5% trimmed=+45.4% robustPnL=+18607$
-     size=$100 minliq=$5000 gas=$10 | TRAIN n=631 median=-88.0% trimmed=+94.1% robustPnL=+58716$ | TEST n=415 median=-85.5% trimmed=+32.1% robustPnL=+13150$
+     size=$100 minliq=$20000 gas=$0 | TRAIN n=59 median=+126.8% trimmed=+771.6% robustPnL=+44753$ | TEST n=36 median=+211.2% trimmed=+631.0% robustPnL=+22085$
      size=$100 minliq=$20000 gas=$3 | TRAIN n=59 median=+121.8% trimmed=+766.6% robustPnL=+44463$ | TEST n=36 median=+206.2% trimmed=+626.0% robustPnL=+21910$
-     size=$100 minliq=$20000 gas=$10 | TRAIN n=59 median=+107.8% trimmed=+752.8% robustPnL=+43661$ | TEST n=36 median=+192.2% trimmed=+612.1% robustPnL=+21424$
+     size=$500 minliq=$0 gas=$0 | TRAIN n=4020 median=-100.1% trimmed=-74.5% robustPnL=-1481620$ | TEST n=2679 median=-100.1% trimmed=-81.2% robustPnL=-1077231$
      size=$500 minliq=$0 gas=$3 | TRAIN n=4020 median=-100.6% trimmed=-75.1% robustPnL=-1494466$ | TEST n=2679 median=-100.6% trimmed=-81.9% robustPnL=-1085522$
-     size=$500 minliq=$0 gas=$10 | TRAIN n=4020 median=-102.0% trimmed=-76.9% robustPnL=-1529758$ | TEST n=2679 median=-102.0% trimmed=-83.6% robustPnL=-1108387$
+     size=$500 minliq=$5000 gas=$0 | TRAIN n=631 median=-72.5% trimmed=+70.0% robustPnL=+218538$ | TEST n=415 median=-70.1% trimmed=+27.3% robustPnL=+56048$
      size=$500 minliq=$5000 gas=$3 | TRAIN n=631 median=-73.5% trimmed=+69.0% robustPnL=+215418$ | TEST n=415 median=-71.1% trimmed=+26.3% robustPnL=+53998$
-     size=$500 minliq=$5000 gas=$10 | TRAIN n=631 median=-76.3% trimmed=+66.2% robustPnL=+206689$ | TEST n=415 median=-73.9% trimmed=+23.5% robustPnL=+48265$
+     size=$500 minliq=$20000 gas=$0 | TRAIN n=59 median=+110.6% trimmed=+703.4% robustPnL=+203980$ | TEST n=36 median=+209.0% trimmed=+553.6% robustPnL=+96888$
      size=$500 minliq=$20000 gas=$3 | TRAIN n=59 median=+109.6% trimmed=+702.4% robustPnL=+203690$ | TEST n=36 median=+208.0% trimmed=+552.6% robustPnL=+96713$
-     size=$500 minliq=$20000 gas=$10 | TRAIN n=59 median=+106.8% trimmed=+699.6% robustPnL=+202878$ | TEST n=36 median=+205.2% trimmed=+549.8% robustPnL=+96223$
+  HIGH-LIQUIDITY FOCUS (minliq=$20000, >=30 train trades): top 8 by train robust profit, then TEST:
+   1. basis=event delay=12s exit=[hold 6d]
+       TRAIN n=59 win=58% median=+66.7% [p25 -75% p75 +1127%] mean=+2583.1% trimmed-mean(-top1%)=+1513.2% PnL=+152406$ robustPnL=+87764$ rug=12% big(+100%)=47.5% top1%-share=42%
+       TEST  n=36 win=44% median=-32.8% [p25 -85% p75 +568%] mean=+2815.7% trimmed-mean(-top1%)=+1625.9% PnL=+101366$ robustPnL=+56905$ rug=22% big(+100%)=36.1% top1%-share=44%
+   2. basis=post delay=12s exit=[hold 6d]
+       TRAIN n=59 win=58% median=+58.8% [p25 -74% p75 +906%] mean=+2182.4% trimmed-mean(-top1%)=+1433.3% PnL=+128761$ robustPnL=+83129$ rug=14% big(+100%)=45.8% top1%-share=35%
+       TEST  n=36 win=44% median=-17.0% [p25 -81% p75 +638%] mean=+2297.0% trimmed-mean(-top1%)=+1092.4% PnL=+82693$ robustPnL=+38232$ rug=25% big(+100%)=33.3% top1%-share=54%
+   3. basis=event delay=30s exit=[hold 6d]
+       TRAIN n=59 win=58% median=+46.4% [p25 -62% p75 +892%] mean=+2177.0% trimmed-mean(-top1%)=+1427.8% PnL=+128445$ robustPnL=+82814$ rug=14% big(+100%)=47.5% top1%-share=36%
+       TEST  n=36 win=44% median=-17.0% [p25 -81% p75 +638%] mean=+2222.6% trimmed-mean(-top1%)=+1053.9% PnL=+80013$ robustPnL=+36887$ rug=22% big(+100%)=33.3% top1%-share=54%
+   4. basis=post delay=30s exit=[hold 6d]
+       TRAIN n=59 win=54% median=+32.4% [p25 -66% p75 +879%] mean=+1917.5% trimmed-mean(-top1%)=+1407.8% PnL=+113132$ robustPnL=+81654$ rug=12% big(+100%)=45.8% top1%-share=28%
+       TEST  n=36 win=44% median=-29.7% [p25 -81% p75 +512%] mean=+2166.2% trimmed-mean(-top1%)=+979.1% PnL=+77984$ robustPnL=+34270$ rug=25% big(+100%)=30.6% top1%-share=56%
+   5. basis=event delay=12s exit=[hold 3d]
+       TRAIN n=59 win=56% median=+51.0% [p25 -46% p75 +621%] mean=+1937.8% trimmed-mean(-top1%)=+1301.9% PnL=+114329$ robustPnL=+75508$ rug=12% big(+100%)=45.8% top1%-share=34%
+       TEST  n=36 win=47% median=-3.0% [p25 -82% p75 +739%] mean=+2274.2% trimmed-mean(-top1%)=+1501.4% PnL=+81873$ robustPnL=+52548$ rug=22% big(+100%)=41.7% top1%-share=36%
+   6. basis=event delay=12s exit=[hold 1d]
+       TRAIN n=59 win=56% median=+60.0% [p25 -41% p75 +1068%] mean=+1473.3% trimmed-mean(-top1%)=+1204.5% PnL=+86925$ robustPnL=+69859$ rug=7% big(+100%)=47.5% top1%-share=20%
+       TEST  n=36 win=58% median=+265.5% [p25 -80% p75 +1410%] mean=+1004.5% trimmed-mean(-top1%)=+754.8% PnL=+36163$ robustPnL=+26419$ rug=14% big(+100%)=55.6% top1%-share=27%
+   7. basis=event delay=60s exit=[hold 6d]
+       TRAIN n=59 win=54% median=+39.1% [p25 -76% p75 +866%] mean=+1489.8% trimmed-mean(-top1%)=+1147.7% PnL=+87898$ robustPnL=+66568$ rug=14% big(+100%)=45.8% top1%-share=24%
+       TEST  n=36 win=39% median=-26.3% [p25 -91% p75 +433%] mean=+1480.8% trimmed-mean(-top1%)=+837.8% PnL=+53310$ robustPnL=+29324$ rug=28% big(+100%)=27.8% top1%-share=45%
+   8. basis=post delay=12s exit=[hold 3d]
+       TRAIN n=59 win=56% median=+45.6% [p25 -46% p75 +621%] mean=+1740.0% trimmed-mean(-top1%)=+1100.7% PnL=+102660$ robustPnL=+63839$ rug=12% big(+100%)=44.1% top1%-share=38%
+       TEST  n=36 win=50% median=+9.1% [p25 -81% p75 +1126%] mean=+1987.8% trimmed-mean(-top1%)=+1206.8% PnL=+71562$ robustPnL=+42237$ rug=19% big(+100%)=36.1% top1%-share=41%
   BASELINE basis=post delay=60s exit=[hold 1h] size=$100 minliq=$5000 gas=$3
        ALL   n=1046 win=37% median=-34.6% [p25 -86% p75 +44%] mean=+153.4% trimmed-mean(-top1%)=+34.3% PnL=+160484$ robustPnL=+35536$ rug=21% big(+100%)=18.5% top1%-share=78%
   ONE-FACTOR (others at baseline), all trades:
@@ -142,25 +185,28 @@ GROUP A_fresh: first alert = ATH, previous low < 1 h earlier (fresh launch) | to
      hold 30m           n=1046 win=42% median=-17.9% [p25 -71% p75 +54%] mean=+118.9% trimmed-mean(-top1%)=+35.1% PnL=+124332$ robustPnL=+36277$ rug=13% big(+100%)=18.2% top1%-share=71%
      hold 1h            n=1046 win=37% median=-34.6% [p25 -86% p75 +44%] mean=+153.4% trimmed-mean(-top1%)=+34.3% PnL=+160484$ robustPnL=+35536$ rug=21% big(+100%)=18.5% top1%-share=78%
      hold 1d            n=1046 win=17% median=-88.0% [p25 -97% p75 -49%] mean=+287.6% trimmed-mean(-top1%)=+32.3% PnL=+300833$ robustPnL=+33467$ rug=46% big(+100%)=11.8% top1%-share=89%
+     TRAIL(after +0%) 50% below peak, initial SL none n=1046 win=35% median=-25.9% [p25 -53% p75 +32%] mean=+126.4% trimmed-mean(-top1%)=+30.6% PnL=+132197$ robustPnL=+31715$ rug=1% big(+100%)=15.1% top1%-share=76%
      TP+300% SL-60%     n=1046 win=31% median=-68.1% [p25 -73% p75 +194%] mean=+47.0% trimmed-mean(-top1%)=+27.6% PnL=+49156$ robustPnL=+28558$ rug=2% big(+100%)=28.0% top1%-share=42%
-     hold 15m           n=1046 win=44% median=-9.0% [p25 -49% p75 +46%] mean=+46.5% trimmed-mean(-top1%)=+24.7% PnL=+48659$ robustPnL=+25570$ rug=7% big(+100%)=15.6% top1%-share=47%
-     TP+300% SL-40%     n=1046 win=26% median=-49.3% [p25 -56% p75 +37%] mean=+44.1% trimmed-mean(-top1%)=+24.7% PnL=+46127$ robustPnL=+25532$ rug=1% big(+100%)=23.8% top1%-share=45%
+     TRAIL(after +100%) 30% below peak, initial SL-40% n=1046 win=41% median=-34.2% [p25 -53% p75 +63%] mean=+123.8% trimmed-mean(-top1%)=+26.1% PnL=+129449$ robustPnL=+26985$ rug=1% big(+100%)=16.8% top1%-share=79%
    by size:
      500                n=1046 win=32% median=-40.0% [p25 -83% p75 +25%] mean=+87.8% trimmed-mean(-top1%)=+16.7% PnL=+459187$ robustPnL=+86353$ rug=15% big(+100%)=15.2% top1%-share=81%
      100                n=1046 win=37% median=-34.6% [p25 -86% p75 +44%] mean=+153.4% trimmed-mean(-top1%)=+34.3% PnL=+160484$ robustPnL=+35536$ rug=21% big(+100%)=18.5% top1%-share=78%
      25                 n=1046 win=32% median=-50.1% [p25 -103% p75 +33%] mean=+161.8% trimmed-mean(-top1%)=+22.4% PnL=+42318$ robustPnL=+5808$ rug=32% big(+100%)=17.5% top1%-share=86%
+     10                 n=1046 win=24% median=-85.6% [p25 -130% p75 -2%] mean=+136.4% trimmed-mean(-top1%)=-8.1% PnL=+14268$ robustPnL=-835$ rug=48% big(+100%)=14.3% top1%-share=106%
    by minliq:
+     10000              n=298 win=58% median=+20.9% [p25 -39% p75 +181%] mean=+529.5% trimmed-mean(-top1%)=+212.9% PnL=+157796$ robustPnL=+62817$ rug=7% big(+100%)=34.6% top1%-share=60%
      5000               n=1046 win=37% median=-34.6% [p25 -86% p75 +44%] mean=+153.4% trimmed-mean(-top1%)=+34.3% PnL=+160484$ robustPnL=+35536$ rug=21% big(+100%)=18.5% top1%-share=78%
      20000              n=95 win=64% median=+81.3% [p25 -19% p75 +295%] mean=+462.2% trimmed-mean(-top1%)=+284.2% PnL=+43907$ robustPnL=+26713$ rug=4% big(+100%)=47.4% top1%-share=39%
+     50000              n=30 win=67% median=+119.2% [p25 -19% p75 +564%] mean=+355.0% trimmed-mean(-top1%)=+285.6% PnL=+10649$ robustPnL=+8281$ rug=7% big(+100%)=53.3% top1%-share=22%
      0                  n=6699 win=9% median=-103.0% [p25 -103% p75 -97%] mean=-17.9% trimmed-mean(-top1%)=-75.7% PnL=-120025$ robustPnL=-501739$ rug=78% big(+100%)=4.6% top1%-share=0%
    by gas:
+     0.5                n=1046 win=38% median=-29.6% [p25 -81% p75 +49%] mean=+158.4% trimmed-mean(-top1%)=+39.3% PnL=+165710$ robustPnL=+40707$ rug=13% big(+100%)=19.1% top1%-share=75%
      3                  n=1046 win=37% median=-34.6% [p25 -86% p75 +44%] mean=+153.4% trimmed-mean(-top1%)=+34.3% PnL=+160484$ robustPnL=+35536$ rug=21% big(+100%)=18.5% top1%-share=78%
-     10                 n=1046 win=32% median=-48.6% [p25 -100% p75 +30%] mean=+139.8% trimmed-mean(-top1%)=+20.7% PnL=+146185$ robustPnL=+21391$ rug=31% big(+100%)=17.1% top1%-share=85%
 
 ##############################################################################
 GROUP A_older: first alert = ATH, previous low >= 1 h earlier | tokens=454
-  signal configs (basis x delay x exit) at baseline costs size=$100 minliq=$5000 gas=$3, >=50 train trades: 240
-  profitable on BOTH train and test: 0 of 240 (a high count suggests a real effect, a low one suggests luck)
+  signal configs (basis x delay x exit) at baseline costs size=$100 minliq=$5000 gas=$3, >=50 train trades: 280
+  profitable on BOTH train and test: 0 of 280 (a high count suggests a real effect, a low one suggests luck)
   TOP 15 BY TRAIN ROBUST PROFIT (total PnL after removing the best 1% of trades), then TEST:
     1. basis=post delay=300s exit=[TP+300% SL-40%]
        TRAIN n=114 win=29% median=-42.6% [p25 -51% p75 +81%] mean=+39.1% trimmed-mean(-top1%)=+29.4% PnL=+4455$ robustPnL=+3298$ rug=0% big(+100%)=23.7% top1%-share=26%
@@ -215,62 +261,105 @@ GROUP A_older: first alert = ATH, previous low >= 1 h earlier | tokens=454
    5. basis=event delay=3600s exit=[TP+100% SL none] | TEST n=67 win=39% median=-20.2% [p25 -76% p75 +80%] mean=-9.5% trimmed-mean(-top1%)=-11.4% PnL=-638$ robustPnL=-749$ rug=18% big(+100%)=1.5% top1%-share=0%
   COST GRID for the 3 best train signal configs (size x min liquidity x gas), train / test:
    signal: basis=post delay=300s exit=[TP+300% SL-40%]
+     size=$10 minliq=$0 gas=$0 | TRAIN n=257 median=-52.2% trimmed=-21.8% robustPnL=-554$ | TEST n=175 median=-53.8% trimmed=-46.2% robustPnL=-799$
+     size=$10 minliq=$0 gas=$3 | TRAIN n=257 median=-102.2% trimmed=-64.4% robustPnL=-1636$ | TEST n=175 median=-103.8% trimmed=-89.3% robustPnL=-1545$
+     size=$10 minliq=$5000 gas=$0 | TRAIN n=114 median=-45.2% trimmed=+28.9% robustPnL=+323$ | TEST n=66 median=-52.2% trimmed=-38.5% robustPnL=-250$
+     size=$10 minliq=$5000 gas=$3 | TRAIN n=114 median=-95.2% trimmed=-21.1% robustPnL=-236$ | TEST n=66 median=-102.2% trimmed=-88.3% robustPnL=-574$
+     size=$10 minliq=$20000 gas=$0 | TRAIN n=49 median=-13.6% trimmed=+59.9% robustPnL=+287$ | TEST n=16 median=-49.5% trimmed=-34.5% robustPnL=-52$
+     size=$10 minliq=$20000 gas=$3 | TRAIN n=49 median=-63.6% trimmed=+9.9% robustPnL=+47$ | TEST n=16 median=-99.5% trimmed=-84.5% robustPnL=-127$
+     size=$25 minliq=$0 gas=$0 | TRAIN n=257 median=-47.1% trimmed=-18.9% robustPnL=-1198$ | TEST n=175 median=-48.0% trimmed=-45.4% robustPnL=-1962$
      size=$25 minliq=$0 gas=$3 | TRAIN n=257 median=-67.1% trimmed=-36.0% robustPnL=-2285$ | TEST n=175 median=-68.0% trimmed=-62.7% robustPnL=-2713$
-     size=$25 minliq=$0 gas=$10 | TRAIN n=257 median=-123.1% trimmed=-82.8% robustPnL=-5261$ | TEST n=175 median=-124.0% trimmed=-109.8% robustPnL=-4748$
+     size=$25 minliq=$5000 gas=$0 | TRAIN n=114 median=-39.4% trimmed=+34.3% robustPnL=+959$ | TEST n=66 median=-46.5% trimmed=-32.9% robustPnL=-534$
      size=$25 minliq=$5000 gas=$3 | TRAIN n=114 median=-59.4% trimmed=+14.3% robustPnL=+399$ | TEST n=66 median=-66.5% trimmed=-52.9% robustPnL=-859$
-     size=$25 minliq=$5000 gas=$10 | TRAIN n=114 median=-115.4% trimmed=-41.5% robustPnL=-1163$ | TEST n=66 median=-122.5% trimmed=-108.4% robustPnL=-1762$
+     size=$25 minliq=$20000 gas=$0 | TRAIN n=49 median=-7.9% trimmed=+65.7% robustPnL=+788$ | TEST n=16 median=-43.6% trimmed=-28.6% robustPnL=-107$
      size=$25 minliq=$20000 gas=$3 | TRAIN n=49 median=-27.9% trimmed=+45.7% robustPnL=+548$ | TEST n=16 median=-63.6% trimmed=-48.6% robustPnL=-182$
-     size=$25 minliq=$20000 gas=$10 | TRAIN n=49 median=-83.9% trimmed=-10.3% robustPnL=-124$ | TEST n=16 median=-119.6% trimmed=-104.6% robustPnL=-392$
+     size=$100 minliq=$0 gas=$0 | TRAIN n=257 median=-46.2% trimmed=-20.7% robustPnL=-5268$ | TEST n=175 median=-47.9% trimmed=-50.4% robustPnL=-8715$
      size=$100 minliq=$0 gas=$3 | TRAIN n=257 median=-51.2% trimmed=-25.0% robustPnL=-6357$ | TEST n=175 median=-52.9% trimmed=-54.7% robustPnL=-9467$
-     size=$100 minliq=$0 gas=$10 | TRAIN n=257 median=-65.2% trimmed=-36.8% robustPnL=-9349$ | TEST n=175 median=-66.9% trimmed=-66.6% robustPnL=-11519$
+     size=$100 minliq=$5000 gas=$0 | TRAIN n=114 median=-37.6% trimmed=+34.4% robustPnL=+3858$ | TEST n=66 median=-44.7% trimmed=-31.4% robustPnL=-2039$
      size=$100 minliq=$5000 gas=$3 | TRAIN n=114 median=-42.6% trimmed=+29.4% robustPnL=+3298$ | TEST n=66 median=-49.7% trimmed=-36.4% robustPnL=-2364$
-     size=$100 minliq=$5000 gas=$10 | TRAIN n=114 median=-56.6% trimmed=+15.4% robustPnL=+1730$ | TEST n=66 median=-63.7% trimmed=-50.4% robustPnL=-3274$
+     size=$100 minliq=$20000 gas=$0 | TRAIN n=49 median=-6.1% trimmed=+67.6% robustPnL=+3245$ | TEST n=16 median=-41.0% trimmed=-26.0% robustPnL=-390$
      size=$100 minliq=$20000 gas=$3 | TRAIN n=49 median=-11.1% trimmed=+62.6% robustPnL=+3005$ | TEST n=16 median=-46.0% trimmed=-31.0% robustPnL=-465$
-     size=$100 minliq=$20000 gas=$10 | TRAIN n=49 median=-25.1% trimmed=+48.6% robustPnL=+2333$ | TEST n=16 median=-60.0% trimmed=-45.0% robustPnL=-675$
+     size=$500 minliq=$0 gas=$0 | TRAIN n=257 median=-53.5% trimmed=-30.4% robustPnL=-38579$ | TEST n=175 median=-57.6% trimmed=-59.2% robustPnL=-51223$
      size=$500 minliq=$0 gas=$3 | TRAIN n=257 median=-54.5% trimmed=-31.2% robustPnL=-39668$ | TEST n=175 median=-58.6% trimmed=-60.1% robustPnL=-51976$
-     size=$500 minliq=$0 gas=$10 | TRAIN n=257 median=-57.3% trimmed=-33.6% robustPnL=-42665$ | TEST n=175 median=-61.4% trimmed=-62.5% robustPnL=-54030$
+     size=$500 minliq=$5000 gas=$0 | TRAIN n=114 median=-39.7% trimmed=+23.0% robustPnL=+12882$ | TEST n=66 median=-49.3% trimmed=-37.5% robustPnL=-12198$
      size=$500 minliq=$5000 gas=$3 | TRAIN n=114 median=-40.7% trimmed=+22.0% robustPnL=+12322$ | TEST n=66 median=-50.3% trimmed=-38.5% robustPnL=-12523$
-     size=$500 minliq=$5000 gas=$10 | TRAIN n=114 median=-43.5% trimmed=+19.2% robustPnL=+10754$ | TEST n=66 median=-53.1% trimmed=-41.3% robustPnL=-13433$
+     size=$500 minliq=$20000 gas=$0 | TRAIN n=49 median=-6.6% trimmed=+63.0% robustPnL=+15116$ | TEST n=16 median=-42.1% trimmed=-27.3% robustPnL=-2046$
      size=$500 minliq=$20000 gas=$3 | TRAIN n=49 median=-7.6% trimmed=+62.0% robustPnL=+14876$ | TEST n=16 median=-43.1% trimmed=-28.3% robustPnL=-2121$
-     size=$500 minliq=$20000 gas=$10 | TRAIN n=49 median=-10.4% trimmed=+59.2% robustPnL=+14204$ | TEST n=16 median=-45.9% trimmed=-31.1% robustPnL=-2331$
    signal: basis=event delay=300s exit=[TP+300% SL-40%]
+     size=$10 minliq=$0 gas=$0 | TRAIN n=257 median=-52.2% trimmed=-21.9% robustPnL=-556$ | TEST n=175 median=-53.3% trimmed=-46.4% robustPnL=-802$
+     size=$10 minliq=$0 gas=$3 | TRAIN n=257 median=-102.2% trimmed=-64.5% robustPnL=-1638$ | TEST n=175 median=-103.3% trimmed=-89.5% robustPnL=-1548$
+     size=$10 minliq=$5000 gas=$0 | TRAIN n=114 median=-46.0% trimmed=+28.7% robustPnL=+322$ | TEST n=66 median=-52.1% trimmed=-38.4% robustPnL=-250$
+     size=$10 minliq=$5000 gas=$3 | TRAIN n=114 median=-96.0% trimmed=-21.2% robustPnL=-238$ | TEST n=66 median=-102.1% trimmed=-88.2% robustPnL=-573$
+     size=$10 minliq=$20000 gas=$0 | TRAIN n=49 median=-12.6% trimmed=+59.5% robustPnL=+286$ | TEST n=16 median=-47.7% trimmed=-34.3% robustPnL=-51$
+     size=$10 minliq=$20000 gas=$3 | TRAIN n=49 median=-62.6% trimmed=+9.5% robustPnL=+46$ | TEST n=16 median=-97.7% trimmed=-84.3% robustPnL=-126$
+     size=$25 minliq=$0 gas=$0 | TRAIN n=257 median=-46.6% trimmed=-18.9% robustPnL=-1203$ | TEST n=175 median=-47.8% trimmed=-45.3% robustPnL=-1959$
      size=$25 minliq=$0 gas=$3 | TRAIN n=257 median=-66.6% trimmed=-36.1% robustPnL=-2289$ | TEST n=175 median=-67.8% trimmed=-62.7% robustPnL=-2710$
-     size=$25 minliq=$0 gas=$10 | TRAIN n=257 median=-122.6% trimmed=-82.9% robustPnL=-5265$ | TEST n=175 median=-123.8% trimmed=-109.7% robustPnL=-4745$
+     size=$25 minliq=$5000 gas=$0 | TRAIN n=114 median=-40.0% trimmed=+34.1% robustPnL=+956$ | TEST n=66 median=-46.2% trimmed=-32.7% robustPnL=-532$
      size=$25 minliq=$5000 gas=$3 | TRAIN n=114 median=-60.0% trimmed=+14.1% robustPnL=+396$ | TEST n=66 median=-66.2% trimmed=-52.7% robustPnL=-857$
-     size=$25 minliq=$5000 gas=$10 | TRAIN n=114 median=-116.0% trimmed=-41.7% robustPnL=-1167$ | TEST n=66 median=-122.2% trimmed=-108.3% robustPnL=-1759$
+     size=$25 minliq=$20000 gas=$0 | TRAIN n=49 median=-6.7% trimmed=+65.3% robustPnL=+784$ | TEST n=16 median=-41.7% trimmed=-28.4% robustPnL=-107$
      size=$25 minliq=$20000 gas=$3 | TRAIN n=49 median=-26.7% trimmed=+45.3% robustPnL=+544$ | TEST n=16 median=-61.7% trimmed=-48.4% robustPnL=-182$
-     size=$25 minliq=$20000 gas=$10 | TRAIN n=49 median=-82.7% trimmed=-10.7% robustPnL=-128$ | TEST n=16 median=-117.7% trimmed=-104.4% robustPnL=-392$
+     size=$100 minliq=$0 gas=$0 | TRAIN n=257 median=-46.5% trimmed=-20.8% robustPnL=-5286$ | TEST n=175 median=-47.9% trimmed=-50.3% robustPnL=-8703$
      size=$100 minliq=$0 gas=$3 | TRAIN n=257 median=-51.5% trimmed=-25.1% robustPnL=-6375$ | TEST n=175 median=-52.9% trimmed=-54.7% robustPnL=-9455$
-     size=$100 minliq=$0 gas=$10 | TRAIN n=257 median=-65.5% trimmed=-36.9% robustPnL=-9367$ | TEST n=175 median=-66.9% trimmed=-66.5% robustPnL=-11507$
+     size=$100 minliq=$5000 gas=$0 | TRAIN n=114 median=-38.0% trimmed=+34.3% robustPnL=+3843$ | TEST n=66 median=-44.4% trimmed=-31.2% robustPnL=-2030$
      size=$100 minliq=$5000 gas=$3 | TRAIN n=114 median=-43.0% trimmed=+29.3% robustPnL=+3283$ | TEST n=66 median=-49.4% trimmed=-36.2% robustPnL=-2355$
-     size=$100 minliq=$5000 gas=$10 | TRAIN n=114 median=-57.0% trimmed=+15.3% robustPnL=+1715$ | TEST n=66 median=-63.4% trimmed=-50.2% robustPnL=-3265$
+     size=$100 minliq=$20000 gas=$0 | TRAIN n=49 median=-4.0% trimmed=+67.2% robustPnL=+3227$ | TEST n=16 median=-38.9% trimmed=-25.8% robustPnL=-387$
      size=$100 minliq=$20000 gas=$3 | TRAIN n=49 median=-9.0% trimmed=+62.2% robustPnL=+2987$ | TEST n=16 median=-43.9% trimmed=-30.8% robustPnL=-462$
-     size=$100 minliq=$20000 gas=$10 | TRAIN n=49 median=-23.0% trimmed=+48.2% robustPnL=+2315$ | TEST n=16 median=-57.9% trimmed=-44.8% robustPnL=-672$
+     size=$500 minliq=$0 gas=$0 | TRAIN n=257 median=-53.5% trimmed=-30.4% robustPnL=-38662$ | TEST n=175 median=-57.6% trimmed=-59.3% robustPnL=-51337$
      size=$500 minliq=$0 gas=$3 | TRAIN n=257 median=-54.5% trimmed=-31.3% robustPnL=-39751$ | TEST n=175 median=-58.6% trimmed=-60.2% robustPnL=-52089$
-     size=$500 minliq=$0 gas=$10 | TRAIN n=257 median=-57.3% trimmed=-33.7% robustPnL=-42748$ | TEST n=175 median=-61.4% trimmed=-62.6% robustPnL=-54143$
+     size=$500 minliq=$5000 gas=$0 | TRAIN n=114 median=-39.7% trimmed=+22.9% robustPnL=+12814$ | TEST n=66 median=-49.2% trimmed=-37.9% robustPnL=-12323$
      size=$500 minliq=$5000 gas=$3 | TRAIN n=114 median=-40.7% trimmed=+21.9% robustPnL=+12254$ | TEST n=66 median=-50.2% trimmed=-38.9% robustPnL=-12648$
-     size=$500 minliq=$5000 gas=$10 | TRAIN n=114 median=-43.5% trimmed=+19.1% robustPnL=+10686$ | TEST n=66 median=-53.0% trimmed=-41.7% robustPnL=-13558$
+     size=$500 minliq=$20000 gas=$0 | TRAIN n=49 median=-5.6% trimmed=+62.6% robustPnL=+15033$ | TEST n=16 median=-40.4% trimmed=-27.1% robustPnL=-2033$
      size=$500 minliq=$20000 gas=$3 | TRAIN n=49 median=-6.6% trimmed=+61.6% robustPnL=+14793$ | TEST n=16 median=-41.4% trimmed=-28.1% robustPnL=-2108$
-     size=$500 minliq=$20000 gas=$10 | TRAIN n=49 median=-9.4% trimmed=+58.8% robustPnL=+14121$ | TEST n=16 median=-44.2% trimmed=-30.9% robustPnL=-2318$
    signal: basis=post delay=300s exit=[TP+300% SL-60%]
+     size=$10 minliq=$0 gas=$0 | TRAIN n=257 median=-70.7% trimmed=-23.2% robustPnL=-590$ | TEST n=175 median=-71.4% trimmed=-44.4% robustPnL=-768$
+     size=$10 minliq=$0 gas=$3 | TRAIN n=257 median=-120.7% trimmed=-65.6% robustPnL=-1665$ | TEST n=175 median=-121.4% trimmed=-87.4% robustPnL=-1511$
+     size=$10 minliq=$5000 gas=$0 | TRAIN n=114 median=-44.9% trimmed=+28.3% robustPnL=+317$ | TEST n=66 median=-71.1% trimmed=-34.9% robustPnL=-227$
+     size=$10 minliq=$5000 gas=$3 | TRAIN n=114 median=-94.9% trimmed=-21.7% robustPnL=-243$ | TEST n=66 median=-121.1% trimmed=-84.6% robustPnL=-550$
+     size=$10 minliq=$20000 gas=$0 | TRAIN n=49 median=-13.6% trimmed=+56.1% robustPnL=+269$ | TEST n=16 median=-20.4% trimmed=-26.5% robustPnL=-40$
+     size=$10 minliq=$20000 gas=$3 | TRAIN n=49 median=-63.6% trimmed=+6.1% robustPnL=+29$ | TEST n=16 median=-70.4% trimmed=-76.5% robustPnL=-115$
+     size=$25 minliq=$0 gas=$0 | TRAIN n=257 median=-65.1% trimmed=-20.2% robustPnL=-1285$ | TEST n=175 median=-65.6% trimmed=-44.2% robustPnL=-1910$
      size=$25 minliq=$0 gas=$3 | TRAIN n=257 median=-85.1% trimmed=-37.3% robustPnL=-2368$ | TEST n=175 median=-85.6% trimmed=-61.5% robustPnL=-2661$
-     size=$25 minliq=$0 gas=$10 | TRAIN n=257 median=-140.0% trimmed=-83.2% robustPnL=-5282$ | TEST n=175 median=-140.0% trimmed=-107.7% robustPnL=-4659$
+     size=$25 minliq=$5000 gas=$0 | TRAIN n=114 median=-38.9% trimmed=+33.7% robustPnL=+943$ | TEST n=66 median=-65.3% trimmed=-29.3% robustPnL=-476$
      size=$25 minliq=$5000 gas=$3 | TRAIN n=114 median=-58.9% trimmed=+13.7% robustPnL=+383$ | TEST n=66 median=-85.3% trimmed=-49.3% robustPnL=-801$
-     size=$25 minliq=$5000 gas=$10 | TRAIN n=114 median=-114.9% trimmed=-41.1% robustPnL=-1150$ | TEST n=66 median=-140.0% trimmed=-102.7% robustPnL=-1668$
+     size=$25 minliq=$20000 gas=$0 | TRAIN n=49 median=-7.9% trimmed=+61.9% robustPnL=+743$ | TEST n=16 median=-14.5% trimmed=-20.5% robustPnL=-77$
      size=$25 minliq=$20000 gas=$3 | TRAIN n=49 median=-27.9% trimmed=+41.9% robustPnL=+503$ | TEST n=16 median=-34.5% trimmed=-40.5% robustPnL=-152$
-     size=$25 minliq=$20000 gas=$10 | TRAIN n=49 median=-83.9% trimmed=-13.8% robustPnL=-166$ | TEST n=16 median=-90.5% trimmed=-95.3% robustPnL=-357$
+     size=$100 minliq=$0 gas=$0 | TRAIN n=257 median=-63.5% trimmed=-22.0% robustPnL=-5581$ | TEST n=175 median=-64.6% trimmed=-49.6% robustPnL=-8579$
      size=$100 minliq=$0 gas=$3 | TRAIN n=257 median=-68.5% trimmed=-26.3% robustPnL=-6668$ | TEST n=175 median=-69.6% trimmed=-53.9% robustPnL=-9331$
-     size=$100 minliq=$0 gas=$10 | TRAIN n=257 median=-82.5% trimmed=-38.0% robustPnL=-9661$ | TEST n=175 median=-83.6% trimmed=-65.9% robustPnL=-11392$
+     size=$100 minliq=$5000 gas=$0 | TRAIN n=114 median=-36.0% trimmed=+33.8% robustPnL=+3789$ | TEST n=66 median=-63.1% trimmed=-27.9% robustPnL=-1814$
      size=$100 minliq=$5000 gas=$3 | TRAIN n=114 median=-41.0% trimmed=+28.8% robustPnL=+3229$ | TEST n=66 median=-68.1% trimmed=-32.9% robustPnL=-2139$
-     size=$100 minliq=$5000 gas=$10 | TRAIN n=114 median=-55.0% trimmed=+14.8% robustPnL=+1661$ | TEST n=66 median=-82.1% trimmed=-46.9% robustPnL=-3049$
+     size=$100 minliq=$20000 gas=$0 | TRAIN n=49 median=-6.1% trimmed=+63.8% robustPnL=+3064$ | TEST n=16 median=-11.6% trimmed=-18.0% robustPnL=-270$
      size=$100 minliq=$20000 gas=$3 | TRAIN n=49 median=-11.1% trimmed=+58.8% robustPnL=+2824$ | TEST n=16 median=-16.6% trimmed=-23.0% robustPnL=-345$
-     size=$100 minliq=$20000 gas=$10 | TRAIN n=49 median=-25.1% trimmed=+44.8% robustPnL=+2152$ | TEST n=16 median=-30.6% trimmed=-37.0% robustPnL=-555$
+     size=$500 minliq=$0 gas=$0 | TRAIN n=257 median=-67.4% trimmed=-31.4% robustPnL=-39903$ | TEST n=175 median=-71.5% trimmed=-58.6% robustPnL=-50700$
      size=$500 minliq=$0 gas=$3 | TRAIN n=257 median=-68.4% trimmed=-32.3% robustPnL=-40990$ | TEST n=175 median=-72.5% trimmed=-59.5% robustPnL=-51452$
-     size=$500 minliq=$0 gas=$10 | TRAIN n=257 median=-71.2% trimmed=-34.6% robustPnL=-43988$ | TEST n=175 median=-75.3% trimmed=-61.9% robustPnL=-53516$
+     size=$500 minliq=$5000 gas=$0 | TRAIN n=114 median=-38.7% trimmed=+22.2% robustPnL=+12458$ | TEST n=66 median=-65.6% trimmed=-34.5% robustPnL=-11211$
      size=$500 minliq=$5000 gas=$3 | TRAIN n=114 median=-39.7% trimmed=+21.2% robustPnL=+11898$ | TEST n=66 median=-66.6% trimmed=-35.5% robustPnL=-11536$
-     size=$500 minliq=$5000 gas=$10 | TRAIN n=114 median=-42.5% trimmed=+18.4% robustPnL=+10330$ | TEST n=66 median=-69.4% trimmed=-38.3% robustPnL=-12446$
+     size=$500 minliq=$20000 gas=$0 | TRAIN n=49 median=-6.6% trimmed=+59.3% robustPnL=+14237$ | TEST n=16 median=-11.6% trimmed=-19.6% robustPnL=-1472$
      size=$500 minliq=$20000 gas=$3 | TRAIN n=49 median=-7.6% trimmed=+58.3% robustPnL=+13997$ | TEST n=16 median=-12.6% trimmed=-20.6% robustPnL=-1547$
-     size=$500 minliq=$20000 gas=$10 | TRAIN n=49 median=-10.4% trimmed=+55.5% robustPnL=+13325$ | TEST n=16 median=-15.4% trimmed=-23.4% robustPnL=-1757$
+  HIGH-LIQUIDITY FOCUS (minliq=$20000, >=30 train trades): top 8 by train robust profit, then TEST:
+   1. basis=event delay=12s exit=[hold 6d]
+       TRAIN n=49 win=43% median=-8.4% [p25 -46% p75 +90%] mean=+102.8% trimmed-mean(-top1%)=+77.2% PnL=+5038$ robustPnL=+3706$ rug=4% big(+100%)=20.4% top1%-share=26%
+       TEST  n=16 win=25% median=-62.7% [p25 -78% p75 +15%] mean=-25.9% trimmed-mean(-top1%)=-43.0% PnL=-414$ robustPnL=-644$ rug=19% big(+100%)=6.2% top1%-share=0%
+   2. basis=event delay=300s exit=[hold 6d]
+       TRAIN n=49 win=43% median=-7.6% [p25 -43% p75 +99%] mean=+95.5% trimmed-mean(-top1%)=+69.8% PnL=+4680$ robustPnL=+3352$ rug=2% big(+100%)=24.5% top1%-share=28%
+       TEST  n=16 win=31% median=-59.2% [p25 -77% p75 +14%] mean=-29.5% trimmed-mean(-top1%)=-45.5% PnL=-472$ robustPnL=-683$ rug=19% big(+100%)=6.2% top1%-share=0%
+   3. basis=post delay=300s exit=[hold 6d]
+       TRAIN n=49 win=43% median=-7.6% [p25 -39% p75 +93%] mean=+95.4% trimmed-mean(-top1%)=+69.7% PnL=+4673$ robustPnL=+3345$ rug=2% big(+100%)=22.4% top1%-share=28%
+       TEST  n=16 win=31% median=-59.2% [p25 -77% p75 +14%] mean=-29.9% trimmed-mean(-top1%)=-45.5% PnL=-478$ robustPnL=-683$ rug=19% big(+100%)=6.2% top1%-share=0%
+   4. basis=event delay=30s exit=[hold 6d]
+       TRAIN n=49 win=43% median=-7.6% [p25 -46% p75 +90%] mean=+94.4% trimmed-mean(-top1%)=+68.6% PnL=+4624$ robustPnL=+3291$ rug=4% big(+100%)=20.4% top1%-share=29%
+       TEST  n=16 win=25% median=-58.4% [p25 -78% p75 +15%] mean=-26.9% trimmed-mean(-top1%)=-44.0% PnL=-430$ robustPnL=-660$ rug=19% big(+100%)=6.2% top1%-share=0%
+   5. basis=post delay=12s exit=[hold 6d]
+       TRAIN n=49 win=43% median=-7.6% [p25 -46% p75 +90%] mean=+94.2% trimmed-mean(-top1%)=+68.4% PnL=+4617$ robustPnL=+3284$ rug=4% big(+100%)=20.4% top1%-share=29%
+       TEST  n=16 win=25% median=-62.7% [p25 -78% p75 +15%] mean=-25.9% trimmed-mean(-top1%)=-43.0% PnL=-414$ robustPnL=-645$ rug=19% big(+100%)=6.2% top1%-share=0%
+   6. basis=post delay=30s exit=[hold 6d]
+       TRAIN n=49 win=43% median=-7.6% [p25 -45% p75 +90%] mean=+90.6% trimmed-mean(-top1%)=+64.8% PnL=+4441$ robustPnL=+3108$ rug=4% big(+100%)=22.4% top1%-share=30%
+       TEST  n=16 win=25% median=-58.4% [p25 -78% p75 +15%] mean=-29.0% trimmed-mean(-top1%)=-45.7% PnL=-464$ robustPnL=-685$ rug=19% big(+100%)=6.2% top1%-share=0%
+   7. basis=post delay=300s exit=[TP+300% SL-40%]
+       TRAIN n=49 win=43% median=-11.1% [p25 -45% p75 +218%] mean=+75.1% trimmed-mean(-top1%)=+62.6% PnL=+3679$ robustPnL=+3005$ rug=0% big(+100%)=32.7% top1%-share=18%
+       TEST  n=16 win=19% median=-46.0% [p25 -49% p75 -0%] mean=-10.8% trimmed-mean(-top1%)=-31.0% PnL=-172$ robustPnL=-465$ rug=0% big(+100%)=6.2% top1%-share=0%
+   8. basis=event delay=300s exit=[TP+300% SL-40%]
+       TRAIN n=49 win=43% median=-9.0% [p25 -45% p75 +218%] mean=+74.7% trimmed-mean(-top1%)=+62.2% PnL=+3661$ robustPnL=+2987$ rug=0% big(+100%)=32.7% top1%-share=18%
+       TEST  n=16 win=19% median=-43.9% [p25 -49% p75 -0%] mean=-10.5% trimmed-mean(-top1%)=-30.8% PnL=-168$ robustPnL=-462$ rug=0% big(+100%)=6.2% top1%-share=0%
   BASELINE basis=post delay=60s exit=[hold 1h] size=$100 minliq=$5000 gas=$3
        ALL   n=180 win=24% median=-11.1% [p25 -35% p75 -1%] mean=-6.7% trimmed-mean(-top1%)=-13.3% PnL=-1198$ robustPnL=-2367$ rug=1% big(+100%)=3.9% top1%-share=0%
   ONE-FACTOR (others at baseline), all trades:
@@ -294,21 +383,24 @@ GROUP A_older: first alert = ATH, previous low >= 1 h earlier | tokens=454
      TP+100% SL-60%     n=180 win=34% median=-39.5% [p25 -69% p75 +84%] mean=-2.8% trimmed-mean(-top1%)=-7.4% PnL=-500$ robustPnL=-1319$ rug=0% big(+100%)=7.2% top1%-share=0%
      TP+100% SL-20%     n=180 win=20% median=-28.6% [p25 -33% p75 -10%] mean=-6.3% trimmed-mean(-top1%)=-8.5% PnL=-1127$ robustPnL=-1521$ rug=0% big(+100%)=3.9% top1%-share=0%
    by size:
+     10                 n=180 win=7% median=-62.4% [p25 -86% p75 -51%] mean=-57.4% trimmed-mean(-top1%)=-64.4% PnL=-1033$ robustPnL=-1146$ rug=22% big(+100%)=2.2% top1%-share=0%
      25                 n=180 win=15% median=-26.6% [p25 -50% p75 -16%] mean=-22.4% trimmed-mean(-top1%)=-29.3% PnL=-1007$ robustPnL=-1304$ rug=8% big(+100%)=2.2% top1%-share=0%
      100                n=180 win=24% median=-11.1% [p25 -35% p75 -1%] mean=-6.7% trimmed-mean(-top1%)=-13.3% PnL=-1198$ robustPnL=-2367$ rug=1% big(+100%)=3.9% top1%-share=0%
      500                n=180 win=21% median=-16.3% [p25 -39% p75 -2%] mean=-11.9% trimmed-mean(-top1%)=-17.3% PnL=-10673$ robustPnL=-15420$ rug=1% big(+100%)=2.8% top1%-share=0%
    by minliq:
+     50000              n=34 win=18% median=-6.8% [p25 -10% p75 -3%] mean=-5.5% trimmed-mean(-top1%)=-6.8% PnL=-187$ robustPnL=-226$ rug=0% big(+100%)=0.0% top1%-share=0%
      20000              n=65 win=23% median=-7.6% [p25 -16% p75 -1%] mean=-5.0% trimmed-mean(-top1%)=-6.8% PnL=-326$ robustPnL=-435$ rug=0% big(+100%)=3.1% top1%-share=0%
+     10000              n=121 win=27% median=-9.1% [p25 -29% p75 +2%] mean=-1.8% trimmed-mean(-top1%)=-11.6% PnL=-213$ robustPnL=-1382$ rug=1% big(+100%)=4.1% top1%-share=0%
      5000               n=180 win=24% median=-11.1% [p25 -35% p75 -1%] mean=-6.7% trimmed-mean(-top1%)=-13.3% PnL=-1198$ robustPnL=-2367$ rug=1% big(+100%)=3.9% top1%-share=0%
      0                  n=431 win=13% median=-40.4% [p25 -103% p75 -8%] mean=-29.4% trimmed-mean(-top1%)=-46.6% PnL=-12653$ robustPnL=-19868$ rug=33% big(+100%)=2.6% top1%-share=0%
    by gas:
+     0.5                n=180 win=32% median=-6.1% [p25 -30% p75 +4%] mean=-1.7% trimmed-mean(-top1%)=-8.3% PnL=-298$ robustPnL=-1477$ rug=1% big(+100%)=3.9% top1%-share=0%
      3                  n=180 win=24% median=-11.1% [p25 -35% p75 -1%] mean=-6.7% trimmed-mean(-top1%)=-13.3% PnL=-1198$ robustPnL=-2367$ rug=1% big(+100%)=3.9% top1%-share=0%
-     10                 n=180 win=16% median=-25.1% [p25 -49% p75 -15%] mean=-20.7% trimmed-mean(-top1%)=-27.3% PnL=-3717$ robustPnL=-4858$ rug=7% big(+100%)=2.2% top1%-share=0%
 
 ##############################################################################
 GROUP B_dead: first alert = ATL, previous high >= 7 days earlier (dead token) | tokens=2942
-  signal configs (basis x delay x exit) at baseline costs size=$100 minliq=$5000 gas=$3, >=50 train trades: 240
-  profitable on BOTH train and test: 0 of 240 (a high count suggests a real effect, a low one suggests luck)
+  signal configs (basis x delay x exit) at baseline costs size=$100 minliq=$5000 gas=$3, >=50 train trades: 280
+  profitable on BOTH train and test: 0 of 280 (a high count suggests a real effect, a low one suggests luck)
   TOP 15 BY TRAIN ROBUST PROFIT (total PnL after removing the best 1% of trades), then TEST:
     1. basis=event delay=12s exit=[hold 5m]
        TRAIN n=396 win=1% median=-11.3% [p25 -13% p75 -9%] mean=-10.8% trimmed-mean(-top1%)=-11.0% PnL=-4260$ robustPnL=-4295$ rug=0% big(+100%)=0.0% top1%-share=0%
@@ -363,62 +455,105 @@ GROUP B_dead: first alert = ATL, previous high >= 7 days earlier (dead token) | 
    5. basis=event delay=12s exit=[hold 5m] | TEST n=357 win=1% median=-11.6% [p25 -13% p75 -10%] mean=-10.9% trimmed-mean(-top1%)=-11.3% PnL=-3893$ robustPnL=-3989$ rug=0% big(+100%)=0.0% top1%-share=0%
   COST GRID for the 3 best train signal configs (size x min liquidity x gas), train / test:
    signal: basis=event delay=12s exit=[hold 5m]
+     size=$10 minliq=$0 gas=$0 | TRAIN n=1611 median=-20.5% trimmed=-48.5% robustPnL=-7735$ | TEST n=1034 median=-12.7% trimmed=-42.2% robustPnL=-4319$
+     size=$10 minliq=$0 gas=$3 | TRAIN n=1611 median=-70.5% trimmed=-91.8% robustPnL=-14631$ | TEST n=1034 median=-62.7% trimmed=-86.2% robustPnL=-8823$
+     size=$10 minliq=$5000 gas=$0 | TRAIN n=396 median=-11.1% trimmed=-11.3% robustPnL=-444$ | TEST n=357 median=-11.1% trimmed=-11.4% robustPnL=-401$
+     size=$10 minliq=$5000 gas=$3 | TRAIN n=396 median=-61.1% trimmed=-61.3% robustPnL=-2404$ | TEST n=357 median=-61.1% trimmed=-61.4% robustPnL=-2166$
+     size=$10 minliq=$20000 gas=$0 | TRAIN n=83 median=-10.7% trimmed=-10.7% robustPnL=-88$ | TEST n=61 median=-10.7% trimmed=-11.5% robustPnL=-69$
+     size=$10 minliq=$20000 gas=$3 | TRAIN n=83 median=-60.7% trimmed=-60.7% robustPnL=-498$ | TEST n=61 median=-60.7% trimmed=-61.5% robustPnL=-369$
+     size=$25 minliq=$0 gas=$0 | TRAIN n=1611 median=-24.7% trimmed=-48.1% robustPnL=-19160$ | TEST n=1034 median=-9.7% trimmed=-41.2% robustPnL=-10528$
      size=$25 minliq=$0 gas=$3 | TRAIN n=1611 median=-44.7% trimmed=-65.5% robustPnL=-26103$ | TEST n=1034 median=-29.7% trimmed=-58.8% robustPnL=-15050$
-     size=$25 minliq=$0 gas=$10 | TRAIN n=1611 median=-100.7% trimmed=-110.5% robustPnL=-44027$ | TEST n=1034 median=-85.7% trimmed=-106.1% robustPnL=-27124$
+     size=$25 minliq=$5000 gas=$0 | TRAIN n=396 median=-5.8% trimmed=-5.9% robustPnL=-583$ | TEST n=357 median=-5.9% trimmed=-6.1% robustPnL=-534$
      size=$25 minliq=$5000 gas=$3 | TRAIN n=396 median=-25.8% trimmed=-25.9% robustPnL=-2543$ | TEST n=357 median=-25.9% trimmed=-26.1% robustPnL=-2299$
-     size=$25 minliq=$5000 gas=$10 | TRAIN n=396 median=-81.8% trimmed=-81.9% robustPnL=-8031$ | TEST n=357 median=-81.9% trimmed=-82.1% robustPnL=-7241$
+     size=$25 minliq=$20000 gas=$0 | TRAIN n=83 median=-4.8% trimmed=-4.8% robustPnL=-99$ | TEST n=61 median=-4.8% trimmed=-5.6% robustPnL=-84$
      size=$25 minliq=$20000 gas=$3 | TRAIN n=83 median=-24.8% trimmed=-24.8% robustPnL=-509$ | TEST n=61 median=-24.8% trimmed=-25.6% robustPnL=-384$
-     size=$25 minliq=$20000 gas=$10 | TRAIN n=83 median=-80.8% trimmed=-80.8% robustPnL=-1657$ | TEST n=61 median=-80.8% trimmed=-81.6% robustPnL=-1224$
+     size=$100 minliq=$0 gas=$0 | TRAIN n=1611 median=-56.5% trimmed=-53.4% robustPnL=-85091$ | TEST n=1034 median=-25.3% trimmed=-47.1% robustPnL=-48214$
      size=$100 minliq=$0 gas=$3 | TRAIN n=1611 median=-61.5% trimmed=-57.8% robustPnL=-92059$ | TEST n=1034 median=-30.3% trimmed=-51.6% robustPnL=-52747$
-     size=$100 minliq=$0 gas=$10 | TRAIN n=1611 median=-75.5% trimmed=-69.1% robustPnL=-110179$ | TEST n=1034 median=-44.3% trimmed=-63.5% robustPnL=-64929$
+     size=$100 minliq=$5000 gas=$0 | TRAIN n=396 median=-6.3% trimmed=-6.0% robustPnL=-2335$ | TEST n=357 median=-6.6% trimmed=-6.3% robustPnL=-2224$
      size=$100 minliq=$5000 gas=$3 | TRAIN n=396 median=-11.3% trimmed=-11.0% robustPnL=-4295$ | TEST n=357 median=-11.6% trimmed=-11.3% robustPnL=-3989$
-     size=$100 minliq=$5000 gas=$10 | TRAIN n=396 median=-25.3% trimmed=-25.0% robustPnL=-9783$ | TEST n=357 median=-25.6% trimmed=-25.3% robustPnL=-8931$
+     size=$100 minliq=$20000 gas=$0 | TRAIN n=83 median=-2.3% trimmed=-2.4% robustPnL=-200$ | TEST n=61 median=-2.4% trimmed=-3.2% robustPnL=-195$
      size=$100 minliq=$20000 gas=$3 | TRAIN n=83 median=-7.3% trimmed=-7.4% robustPnL=-610$ | TEST n=61 median=-7.4% trimmed=-8.2% robustPnL=-495$
-     size=$100 minliq=$20000 gas=$10 | TRAIN n=83 median=-21.3% trimmed=-21.4% robustPnL=-1758$ | TEST n=61 median=-21.4% trimmed=-22.2% robustPnL=-1335$
+     size=$500 minliq=$0 gas=$0 | TRAIN n=1611 median=-88.9% trimmed=-64.4% robustPnL=-513290$ | TEST n=1034 median=-67.1% trimmed=-59.9% robustPnL=-306343$
      size=$500 minliq=$0 gas=$3 | TRAIN n=1611 median=-89.9% trimmed=-65.3% robustPnL=-520264$ | TEST n=1034 median=-68.1% trimmed=-60.8% robustPnL=-310878$
-     size=$500 minliq=$0 gas=$10 | TRAIN n=1611 median=-92.7% trimmed=-67.6% robustPnL=-538432$ | TEST n=1034 median=-70.9% trimmed=-63.2% robustPnL=-323084$
+     size=$500 minliq=$5000 gas=$0 | TRAIN n=396 median=-20.1% trimmed=-18.0% robustPnL=-35353$ | TEST n=357 median=-21.6% trimmed=-19.3% robustPnL=-33989$
      size=$500 minliq=$5000 gas=$3 | TRAIN n=396 median=-21.1% trimmed=-19.0% robustPnL=-37313$ | TEST n=357 median=-22.6% trimmed=-20.3% robustPnL=-35754$
-     size=$500 minliq=$5000 gas=$10 | TRAIN n=396 median=-23.9% trimmed=-21.8% robustPnL=-42801$ | TEST n=357 median=-25.4% trimmed=-23.1% robustPnL=-40696$
+     size=$500 minliq=$20000 gas=$0 | TRAIN n=83 median=-4.1% trimmed=-4.7% robustPnL=-1944$ | TEST n=61 median=-4.7% trimmed=-5.8% robustPnL=-1736$
      size=$500 minliq=$20000 gas=$3 | TRAIN n=83 median=-5.1% trimmed=-5.7% robustPnL=-2354$ | TEST n=61 median=-5.7% trimmed=-6.8% robustPnL=-2036$
-     size=$500 minliq=$20000 gas=$10 | TRAIN n=83 median=-7.9% trimmed=-8.5% robustPnL=-3502$ | TEST n=61 median=-8.5% trimmed=-9.6% robustPnL=-2876$
    signal: basis=event delay=12s exit=[hold 15m]
+     size=$10 minliq=$0 gas=$0 | TRAIN n=1611 median=-21.2% trimmed=-48.6% robustPnL=-7744$ | TEST n=1034 median=-12.9% trimmed=-42.4% robustPnL=-4342$
+     size=$10 minliq=$0 gas=$3 | TRAIN n=1611 median=-71.2% trimmed=-91.8% robustPnL=-14639$ | TEST n=1034 median=-62.9% trimmed=-86.4% robustPnL=-8843$
+     size=$10 minliq=$5000 gas=$0 | TRAIN n=396 median=-11.1% trimmed=-11.5% robustPnL=-452$ | TEST n=357 median=-11.1% trimmed=-11.6% robustPnL=-410$
+     size=$10 minliq=$5000 gas=$3 | TRAIN n=396 median=-61.1% trimmed=-61.5% robustPnL=-2412$ | TEST n=357 median=-61.1% trimmed=-61.6% robustPnL=-2174$
+     size=$10 minliq=$20000 gas=$0 | TRAIN n=83 median=-10.7% trimmed=-11.8% robustPnL=-96$ | TEST n=61 median=-10.7% trimmed=-12.1% robustPnL=-72$
+     size=$10 minliq=$20000 gas=$3 | TRAIN n=83 median=-60.7% trimmed=-61.8% robustPnL=-506$ | TEST n=61 median=-60.7% trimmed=-61.9% robustPnL=-371$
+     size=$25 minliq=$0 gas=$0 | TRAIN n=1611 median=-25.7% trimmed=-48.1% robustPnL=-19186$ | TEST n=1034 median=-9.9% trimmed=-41.4% robustPnL=-10579$
      size=$25 minliq=$0 gas=$3 | TRAIN n=1611 median=-45.7% trimmed=-65.6% robustPnL=-26129$ | TEST n=1034 median=-29.9% trimmed=-59.0% robustPnL=-15100$
-     size=$25 minliq=$0 gas=$10 | TRAIN n=1611 median=-101.7% trimmed=-110.5% robustPnL=-44052$ | TEST n=1034 median=-85.9% trimmed=-106.2% robustPnL=-27166$
+     size=$25 minliq=$5000 gas=$0 | TRAIN n=396 median=-5.8% trimmed=-6.2% robustPnL=-603$ | TEST n=357 median=-5.9% trimmed=-6.3% robustPnL=-556$
      size=$25 minliq=$5000 gas=$3 | TRAIN n=396 median=-25.8% trimmed=-26.2% robustPnL=-2563$ | TEST n=357 median=-25.9% trimmed=-26.3% robustPnL=-2321$
-     size=$25 minliq=$5000 gas=$10 | TRAIN n=396 median=-81.8% trimmed=-82.2% robustPnL=-8051$ | TEST n=357 median=-81.9% trimmed=-82.2% robustPnL=-7257$
+     size=$25 minliq=$20000 gas=$0 | TRAIN n=83 median=-4.8% trimmed=-5.9% robustPnL=-120$ | TEST n=61 median=-4.8% trimmed=-6.2% robustPnL=-93$
      size=$25 minliq=$20000 gas=$3 | TRAIN n=83 median=-24.8% trimmed=-25.9% robustPnL=-530$ | TEST n=61 median=-24.8% trimmed=-26.2% robustPnL=-393$
-     size=$25 minliq=$20000 gas=$10 | TRAIN n=83 median=-80.8% trimmed=-81.9% robustPnL=-1678$ | TEST n=61 median=-80.8% trimmed=-81.9% robustPnL=-1228$
+     size=$100 minliq=$0 gas=$0 | TRAIN n=1611 median=-57.5% trimmed=-53.4% robustPnL=-85156$ | TEST n=1034 median=-26.0% trimmed=-47.3% robustPnL=-48360$
      size=$100 minliq=$0 gas=$3 | TRAIN n=1611 median=-62.5% trimmed=-57.8% robustPnL=-92125$ | TEST n=1034 median=-31.0% trimmed=-51.7% robustPnL=-52891$
-     size=$100 minliq=$0 gas=$10 | TRAIN n=1611 median=-76.5% trimmed=-69.2% robustPnL=-110245$ | TEST n=1034 median=-45.0% trimmed=-63.6% robustPnL=-65069$
+     size=$100 minliq=$5000 gas=$0 | TRAIN n=396 median=-6.3% trimmed=-6.2% robustPnL=-2417$ | TEST n=357 median=-6.6% trimmed=-6.5% robustPnL=-2306$
      size=$100 minliq=$5000 gas=$3 | TRAIN n=396 median=-11.3% trimmed=-11.2% robustPnL=-4377$ | TEST n=357 median=-11.6% trimmed=-11.5% robustPnL=-4071$
-     size=$100 minliq=$5000 gas=$10 | TRAIN n=396 median=-25.3% trimmed=-25.2% robustPnL=-9865$ | TEST n=357 median=-25.6% trimmed=-25.5% robustPnL=-9013$
+     size=$100 minliq=$20000 gas=$0 | TRAIN n=83 median=-2.3% trimmed=-3.5% robustPnL=-286$ | TEST n=61 median=-2.5% trimmed=-3.9% robustPnL=-231$
      size=$100 minliq=$20000 gas=$3 | TRAIN n=83 median=-7.3% trimmed=-8.5% robustPnL=-696$ | TEST n=61 median=-7.5% trimmed=-8.9% robustPnL=-531$
-     size=$100 minliq=$20000 gas=$10 | TRAIN n=83 median=-21.3% trimmed=-22.5% robustPnL=-1844$ | TEST n=61 median=-21.5% trimmed=-22.9% robustPnL=-1371$
+     size=$500 minliq=$0 gas=$0 | TRAIN n=1611 median=-88.8% trimmed=-64.3% robustPnL=-512698$ | TEST n=1034 median=-67.4% trimmed=-60.0% robustPnL=-306822$
      size=$500 minliq=$0 gas=$3 | TRAIN n=1611 median=-89.8% trimmed=-65.2% robustPnL=-519674$ | TEST n=1034 median=-68.4% trimmed=-60.9% robustPnL=-311355$
-     size=$500 minliq=$0 gas=$10 | TRAIN n=1611 median=-92.6% trimmed=-67.5% robustPnL=-537846$ | TEST n=1034 median=-71.2% trimmed=-63.3% robustPnL=-323556$
+     size=$500 minliq=$5000 gas=$0 | TRAIN n=396 median=-20.4% trimmed=-18.2% robustPnL=-35719$ | TEST n=357 median=-21.6% trimmed=-19.5% robustPnL=-34332$
      size=$500 minliq=$5000 gas=$3 | TRAIN n=396 median=-21.4% trimmed=-19.2% robustPnL=-37679$ | TEST n=357 median=-22.6% trimmed=-20.5% robustPnL=-36097$
-     size=$500 minliq=$5000 gas=$10 | TRAIN n=396 median=-24.2% trimmed=-22.0% robustPnL=-43167$ | TEST n=357 median=-25.4% trimmed=-23.3% robustPnL=-41039$
+     size=$500 minliq=$20000 gas=$0 | TRAIN n=83 median=-4.3% trimmed=-5.8% robustPnL=-2362$ | TEST n=61 median=-4.9% trimmed=-6.4% robustPnL=-1916$
      size=$500 minliq=$20000 gas=$3 | TRAIN n=83 median=-5.3% trimmed=-6.8% robustPnL=-2772$ | TEST n=61 median=-5.9% trimmed=-7.4% robustPnL=-2216$
-     size=$500 minliq=$20000 gas=$10 | TRAIN n=83 median=-8.1% trimmed=-9.6% robustPnL=-3920$ | TEST n=61 median=-8.7% trimmed=-10.2% robustPnL=-3056$
    signal: basis=post delay=12s exit=[hold 5m]
+     size=$10 minliq=$0 gas=$0 | TRAIN n=1618 median=-20.2% trimmed=-48.3% robustPnL=-7730$ | TEST n=1045 median=-12.4% trimmed=-41.9% robustPnL=-4330$
+     size=$10 minliq=$0 gas=$3 | TRAIN n=1618 median=-70.2% trimmed=-91.6% robustPnL=-14667$ | TEST n=1045 median=-62.4% trimmed=-86.0% robustPnL=-8896$
+     size=$10 minliq=$5000 gas=$0 | TRAIN n=397 median=-11.1% trimmed=-11.3% robustPnL=-445$ | TEST n=357 median=-11.1% trimmed=-11.4% robustPnL=-401$
+     size=$10 minliq=$5000 gas=$3 | TRAIN n=397 median=-61.1% trimmed=-61.3% robustPnL=-2410$ | TEST n=357 median=-61.1% trimmed=-61.4% robustPnL=-2166$
+     size=$10 minliq=$20000 gas=$0 | TRAIN n=83 median=-10.7% trimmed=-10.7% robustPnL=-88$ | TEST n=61 median=-10.7% trimmed=-11.4% robustPnL=-69$
+     size=$10 minliq=$20000 gas=$3 | TRAIN n=83 median=-60.7% trimmed=-60.7% robustPnL=-498$ | TEST n=61 median=-60.7% trimmed=-61.4% robustPnL=-369$
+     size=$25 minliq=$0 gas=$0 | TRAIN n=1618 median=-24.1% trimmed=-47.9% robustPnL=-19162$ | TEST n=1045 median=-9.5% trimmed=-40.9% robustPnL=-10560$
      size=$25 minliq=$0 gas=$3 | TRAIN n=1618 median=-44.1% trimmed=-65.3% robustPnL=-26144$ | TEST n=1045 median=-29.5% trimmed=-58.6% robustPnL=-15144$
-     size=$25 minliq=$0 gas=$10 | TRAIN n=1618 median=-100.1% trimmed=-110.4% robustPnL=-44180$ | TEST n=1045 median=-85.5% trimmed=-105.9% robustPnL=-27376$
+     size=$25 minliq=$5000 gas=$0 | TRAIN n=397 median=-5.8% trimmed=-6.0% robustPnL=-585$ | TEST n=357 median=-5.9% trimmed=-6.0% robustPnL=-533$
      size=$25 minliq=$5000 gas=$3 | TRAIN n=397 median=-25.8% trimmed=-26.0% robustPnL=-2550$ | TEST n=357 median=-25.9% trimmed=-26.0% robustPnL=-2298$
-     size=$25 minliq=$5000 gas=$10 | TRAIN n=397 median=-81.8% trimmed=-82.0% robustPnL=-8052$ | TEST n=357 median=-81.9% trimmed=-82.0% robustPnL=-7240$
+     size=$25 minliq=$20000 gas=$0 | TRAIN n=83 median=-4.8% trimmed=-4.9% robustPnL=-100$ | TEST n=61 median=-4.8% trimmed=-5.6% robustPnL=-84$
      size=$25 minliq=$20000 gas=$3 | TRAIN n=83 median=-24.8% trimmed=-24.9% robustPnL=-510$ | TEST n=61 median=-24.8% trimmed=-25.6% robustPnL=-384$
-     size=$25 minliq=$20000 gas=$10 | TRAIN n=83 median=-80.8% trimmed=-80.9% robustPnL=-1658$ | TEST n=61 median=-80.8% trimmed=-81.6% robustPnL=-1224$
+     size=$100 minliq=$0 gas=$0 | TRAIN n=1618 median=-58.5% trimmed=-53.5% robustPnL=-85618$ | TEST n=1045 median=-27.4% trimmed=-47.3% robustPnL=-48960$
      size=$100 minliq=$0 gas=$3 | TRAIN n=1618 median=-63.5% trimmed=-57.9% robustPnL=-92622$ | TEST n=1045 median=-32.4% trimmed=-51.8% robustPnL=-53551$
-     size=$100 minliq=$0 gas=$10 | TRAIN n=1618 median=-77.5% trimmed=-69.2% robustPnL=-110853$ | TEST n=1045 median=-46.4% trimmed=-63.7% robustPnL=-65891$
+     size=$100 minliq=$5000 gas=$0 | TRAIN n=397 median=-6.3% trimmed=-6.1% robustPnL=-2412$ | TEST n=357 median=-6.6% trimmed=-6.3% robustPnL=-2218$
      size=$100 minliq=$5000 gas=$3 | TRAIN n=397 median=-11.3% trimmed=-11.1% robustPnL=-4377$ | TEST n=357 median=-11.6% trimmed=-11.3% robustPnL=-3983$
-     size=$100 minliq=$5000 gas=$10 | TRAIN n=397 median=-25.3% trimmed=-25.1% robustPnL=-9879$ | TEST n=357 median=-25.6% trimmed=-25.3% robustPnL=-8925$
+     size=$100 minliq=$20000 gas=$0 | TRAIN n=83 median=-2.3% trimmed=-2.5% robustPnL=-202$ | TEST n=61 median=-2.4% trimmed=-3.2% robustPnL=-194$
      size=$100 minliq=$20000 gas=$3 | TRAIN n=83 median=-7.3% trimmed=-7.5% robustPnL=-612$ | TEST n=61 median=-7.4% trimmed=-8.2% robustPnL=-494$
-     size=$100 minliq=$20000 gas=$10 | TRAIN n=83 median=-21.3% trimmed=-21.5% robustPnL=-1760$ | TEST n=61 median=-21.4% trimmed=-22.2% robustPnL=-1334$
+     size=$500 minliq=$0 gas=$0 | TRAIN n=1618 median=-90.2% trimmed=-64.5% robustPnL=-516579$ | TEST n=1045 median=-69.1% trimmed=-60.2% robustPnL=-311367$
      size=$500 minliq=$0 gas=$3 | TRAIN n=1618 median=-91.2% trimmed=-65.4% robustPnL=-523588$ | TEST n=1045 median=-70.1% trimmed=-61.1% robustPnL=-315960$
-     size=$500 minliq=$0 gas=$10 | TRAIN n=1618 median=-94.0% trimmed=-67.7% robustPnL=-541865$ | TEST n=1045 median=-72.9% trimmed=-63.5% robustPnL=-328325$
+     size=$500 minliq=$5000 gas=$0 | TRAIN n=397 median=-20.0% trimmed=-18.3% robustPnL=-35869$ | TEST n=357 median=-21.6% trimmed=-19.2% robustPnL=-33964$
      size=$500 minliq=$5000 gas=$3 | TRAIN n=397 median=-21.0% trimmed=-19.3% robustPnL=-37834$ | TEST n=357 median=-22.6% trimmed=-20.2% robustPnL=-35729$
-     size=$500 minliq=$5000 gas=$10 | TRAIN n=397 median=-23.8% trimmed=-22.1% robustPnL=-43336$ | TEST n=357 median=-25.4% trimmed=-23.0% robustPnL=-40671$
+     size=$500 minliq=$20000 gas=$0 | TRAIN n=83 median=-4.1% trimmed=-4.8% robustPnL=-1952$ | TEST n=61 median=-4.7% trimmed=-5.8% robustPnL=-1733$
      size=$500 minliq=$20000 gas=$3 | TRAIN n=83 median=-5.1% trimmed=-5.8% robustPnL=-2362$ | TEST n=61 median=-5.7% trimmed=-6.8% robustPnL=-2033$
-     size=$500 minliq=$20000 gas=$10 | TRAIN n=83 median=-7.9% trimmed=-8.6% robustPnL=-3510$ | TEST n=61 median=-8.5% trimmed=-9.6% robustPnL=-2873$
+  HIGH-LIQUIDITY FOCUS (minliq=$20000, >=30 train trades): top 8 by train robust profit, then TEST:
+   1. basis=event delay=12s exit=[hold 5m]
+       TRAIN n=83 win=0% median=-7.3% [p25 -8% p75 -7%] mean=-7.4% trimmed-mean(-top1%)=-7.4% PnL=-614$ robustPnL=-610$ rug=0% big(+100%)=0.0% top1%-share=0%
+       TEST  n=61 win=0% median=-7.4% [p25 -8% p75 -7%] mean=-8.2% trimmed-mean(-top1%)=-8.2% PnL=-498$ robustPnL=-495$ rug=0% big(+100%)=0.0% top1%-share=0%
+   2. basis=event delay=30s exit=[hold 5m]
+       TRAIN n=83 win=0% median=-7.3% [p25 -8% p75 -7%] mean=-7.4% trimmed-mean(-top1%)=-7.5% PnL=-615$ robustPnL=-612$ rug=0% big(+100%)=0.0% top1%-share=0%
+       TEST  n=61 win=0% median=-7.5% [p25 -8% p75 -7%] mean=-8.1% trimmed-mean(-top1%)=-8.2% PnL=-495$ robustPnL=-489$ rug=0% big(+100%)=0.0% top1%-share=0%
+   3. basis=post delay=12s exit=[hold 5m]
+       TRAIN n=83 win=0% median=-7.3% [p25 -8% p75 -7%] mean=-7.4% trimmed-mean(-top1%)=-7.5% PnL=-616$ robustPnL=-612$ rug=0% big(+100%)=0.0% top1%-share=0%
+       TEST  n=61 win=0% median=-7.4% [p25 -8% p75 -7%] mean=-8.1% trimmed-mean(-top1%)=-8.2% PnL=-497$ robustPnL=-494$ rug=0% big(+100%)=0.0% top1%-share=0%
+   4. basis=event delay=60s exit=[hold 5m]
+       TRAIN n=83 win=0% median=-7.3% [p25 -8% p75 -7%] mean=-7.4% trimmed-mean(-top1%)=-7.5% PnL=-616$ robustPnL=-613$ rug=0% big(+100%)=0.0% top1%-share=0%
+       TEST  n=61 win=0% median=-7.5% [p25 -8% p75 -7%] mean=-8.1% trimmed-mean(-top1%)=-8.1% PnL=-494$ robustPnL=-488$ rug=0% big(+100%)=0.0% top1%-share=0%
+   5. basis=event delay=900s exit=[hold 5m]
+       TRAIN n=83 win=0% median=-7.3% [p25 -8% p75 -7%] mean=-7.5% trimmed-mean(-top1%)=-7.5% PnL=-620$ robustPnL=-613$ rug=0% big(+100%)=0.0% top1%-share=0%
+       TEST  n=61 win=0% median=-7.5% [p25 -8% p75 -7%] mean=-7.6% trimmed-mean(-top1%)=-7.7% PnL=-465$ robustPnL=-459$ rug=0% big(+100%)=0.0% top1%-share=0%
+   6. basis=post delay=900s exit=[hold 5m]
+       TRAIN n=83 win=0% median=-7.3% [p25 -8% p75 -7%] mean=-7.5% trimmed-mean(-top1%)=-7.5% PnL=-620$ robustPnL=-613$ rug=0% big(+100%)=0.0% top1%-share=0%
+       TEST  n=61 win=0% median=-7.5% [p25 -8% p75 -7%] mean=-7.6% trimmed-mean(-top1%)=-7.7% PnL=-465$ robustPnL=-459$ rug=0% big(+100%)=0.0% top1%-share=0%
+   7. basis=post delay=30s exit=[hold 5m]
+       TRAIN n=83 win=0% median=-7.3% [p25 -8% p75 -7%] mean=-7.4% trimmed-mean(-top1%)=-7.5% PnL=-618$ robustPnL=-614$ rug=0% big(+100%)=0.0% top1%-share=0%
+       TEST  n=61 win=0% median=-7.5% [p25 -8% p75 -7%] mean=-8.2% trimmed-mean(-top1%)=-8.2% PnL=-497$ robustPnL=-491$ rug=0% big(+100%)=0.0% top1%-share=0%
+   8. basis=event delay=3600s exit=[hold 1h]
+       TRAIN n=85 win=1% median=-7.3% [p25 -8% p75 -7%] mean=-7.1% trimmed-mean(-top1%)=-7.3% PnL=-602$ robustPnL=-615$ rug=0% big(+100%)=0.0% top1%-share=0%
+       TEST  n=62 win=2% median=-7.5% [p25 -8% p75 -7%] mean=-8.9% trimmed-mean(-top1%)=-9.1% PnL=-550$ robustPnL=-552$ rug=0% big(+100%)=0.0% top1%-share=0%
   BASELINE basis=post delay=60s exit=[hold 1h] size=$100 minliq=$5000 gas=$3
        ALL   n=758 win=1% median=-11.5% [p25 -13% p75 -9%] mean=-11.6% trimmed-mean(-top1%)=-11.9% PnL=-8757$ robustPnL=-8941$ rug=0% big(+100%)=0.0% top1%-share=0%
   ONE-FACTOR (others at baseline), all trades:
@@ -437,26 +572,29 @@ GROUP B_dead: first alert = ATL, previous high >= 7 days earlier (dead token) | 
      hold 15m           n=758 win=1% median=-11.5% [p25 -13% p75 -9%] mean=-11.3% trimmed-mean(-top1%)=-11.7% PnL=-8549$ robustPnL=-8799$ rug=0% big(+100%)=0.0% top1%-share=0%
      hold 30m           n=758 win=1% median=-11.5% [p25 -13% p75 -9%] mean=-11.4% trimmed-mean(-top1%)=-11.8% PnL=-8651$ robustPnL=-8853$ rug=0% big(+100%)=0.0% top1%-share=0%
      hold 1h            n=758 win=1% median=-11.5% [p25 -13% p75 -9%] mean=-11.6% trimmed-mean(-top1%)=-11.9% PnL=-8757$ robustPnL=-8941$ rug=0% big(+100%)=0.0% top1%-share=0%
-     hold 4h            n=758 win=2% median=-11.6% [p25 -13% p75 -9%] mean=-11.3% trimmed-mean(-top1%)=-12.2% PnL=-8601$ robustPnL=-9150$ rug=0% big(+100%)=0.1% top1%-share=0%
-     TP+100% SL-20%     n=758 win=7% median=-12.4% [p25 -15% p75 -10%] mean=-10.2% trimmed-mean(-top1%)=-12.3% PnL=-7744$ robustPnL=-9211$ rug=0% big(+100%)=1.2% top1%-share=0%
-     hold 1d            n=758 win=4% median=-11.7% [p25 -13% p75 -9%] mean=-7.5% trimmed-mean(-top1%)=-12.4% PnL=-5663$ robustPnL=-9271$ rug=0% big(+100%)=0.5% top1%-share=0%
-     TP+50% SL-20%      n=758 win=8% median=-12.4% [p25 -15% p75 -10%] mean=-11.0% trimmed-mean(-top1%)=-12.4% PnL=-8329$ robustPnL=-9293$ rug=0% big(+100%)=0.4% top1%-share=0%
+     TRAIL(after +50%) 25% below peak, initial SL-40% n=758 win=4% median=-11.7% [p25 -13% p75 -9%] mean=-8.6% trimmed-mean(-top1%)=-12.0% PnL=-6516$ robustPnL=-9025$ rug=0% big(+100%)=0.7% top1%-share=0%
+     TRAIL(after +0%) 20% below peak, initial SL none n=758 win=4% median=-11.7% [p25 -13% p75 -9%] mean=-8.8% trimmed-mean(-top1%)=-12.1% PnL=-6701$ robustPnL=-9049$ rug=0% big(+100%)=0.5% top1%-share=0%
+     TRAIL(after +100%) 30% below peak, initial SL-40% n=758 win=4% median=-11.7% [p25 -13% p75 -9%] mean=-9.0% trimmed-mean(-top1%)=-12.1% PnL=-6814$ robustPnL=-9086$ rug=0% big(+100%)=0.7% top1%-share=0%
+     TRAIL(after +0%) 30% below peak, initial SL none n=758 win=4% median=-11.7% [p25 -13% p75 -9%] mean=-9.0% trimmed-mean(-top1%)=-12.2% PnL=-6842$ robustPnL=-9114$ rug=0% big(+100%)=0.7% top1%-share=0%
    by size:
+     10                 n=758 win=0% median=-61.1% [p25 -61% p75 -61%] mean=-61.3% trimmed-mean(-top1%)=-61.7% PnL=-4649$ robustPnL=-4629$ rug=1% big(+100%)=0.0% top1%-share=0%
      25                 n=758 win=1% median=-25.9% [p25 -26% p75 -25%] mean=-26.0% trimmed-mean(-top1%)=-26.4% PnL=-4931$ robustPnL=-4952$ rug=0% big(+100%)=0.0% top1%-share=0%
      100                n=758 win=1% median=-11.5% [p25 -13% p75 -9%] mean=-11.6% trimmed-mean(-top1%)=-11.9% PnL=-8757$ robustPnL=-8941$ rug=0% big(+100%)=0.0% top1%-share=0%
      500                n=758 win=1% median=-22.2% [p25 -26% p75 -14%] mean=-20.2% trimmed-mean(-top1%)=-20.5% PnL=-76473$ robustPnL=-76808$ rug=1% big(+100%)=0.0% top1%-share=0%
    by minliq:
+     50000              n=76 win=0% median=-7.1% [p25 -7% p75 -7%] mean=-9.9% trimmed-mean(-top1%)=-10.0% PnL=-755$ robustPnL=-752$ rug=1% big(+100%)=0.0% top1%-share=0%
      20000              n=144 win=0% median=-7.5% [p25 -8% p75 -7%] mean=-9.1% trimmed-mean(-top1%)=-9.2% PnL=-1309$ robustPnL=-1305$ rug=1% big(+100%)=0.0% top1%-share=0%
+     10000              n=250 win=1% median=-8.4% [p25 -10% p75 -7%] mean=-9.6% trimmed-mean(-top1%)=-9.9% PnL=-2412$ robustPnL=-2445$ rug=0% big(+100%)=0.0% top1%-share=0%
      5000               n=758 win=1% median=-11.5% [p25 -13% p75 -9%] mean=-11.6% trimmed-mean(-top1%)=-11.9% PnL=-8757$ robustPnL=-8941$ rug=0% big(+100%)=0.0% top1%-share=0%
      0                  n=2698 win=1% median=-54.5% [p25 -103% p75 -12%] mean=-52.9% trimmed-mean(-top1%)=-55.9% PnL=-142811$ robustPnL=-149328$ rug=40% big(+100%)=0.1% top1%-share=0%
    by gas:
+     0.5                n=758 win=2% median=-6.5% [p25 -8% p75 -4%] mean=-6.6% trimmed-mean(-top1%)=-6.9% PnL=-4967$ robustPnL=-5191$ rug=0% big(+100%)=0.0% top1%-share=0%
      3                  n=758 win=1% median=-11.5% [p25 -13% p75 -9%] mean=-11.6% trimmed-mean(-top1%)=-11.9% PnL=-8757$ robustPnL=-8941$ rug=0% big(+100%)=0.0% top1%-share=0%
-     10                 n=758 win=1% median=-25.5% [p25 -27% p75 -23%] mean=-25.6% trimmed-mean(-top1%)=-25.9% PnL=-19369$ robustPnL=-19441$ rug=1% big(+100%)=0.0% top1%-share=0%
 
 ##############################################################################
 GROUP B_recent: first alert = ATL, previous high < 7 days earlier | tokens=1347
-  signal configs (basis x delay x exit) at baseline costs size=$100 minliq=$5000 gas=$3, >=50 train trades: 240
-  profitable on BOTH train and test: 16 of 240 (a high count suggests a real effect, a low one suggests luck)
+  signal configs (basis x delay x exit) at baseline costs size=$100 minliq=$5000 gas=$3, >=50 train trades: 280
+  profitable on BOTH train and test: 16 of 280 (a high count suggests a real effect, a low one suggests luck)
   TOP 15 BY TRAIN ROBUST PROFIT (total PnL after removing the best 1% of trades), then TEST:
     1. basis=post delay=300s exit=[TP+300% SL-60%]
        TRAIN n=130 win=17% median=-15.0% [p25 -36% p75 -11%] mean=+16.9% trimmed-mean(-top1%)=+8.5% PnL=+2194$ robustPnL=+1091$ rug=0% big(+100%)=11.5% top1%-share=50%
@@ -511,62 +649,80 @@ GROUP B_recent: first alert = ATL, previous high < 7 days earlier | tokens=1347
    5. basis=event delay=12s exit=[hold 1d] | TEST n=95 win=16% median=-14.9% [p25 -47% p75 -12%] mean=+364.1% trimmed-mean(-top1%)=+28.4% PnL=+34585$ robustPnL=+2670$ rug=1% big(+100%)=4.2% top1%-share=92%
   COST GRID for the 3 best train signal configs (size x min liquidity x gas), train / test:
    signal: basis=post delay=300s exit=[TP+300% SL-60%]
+     size=$10 minliq=$0 gas=$0 | TRAIN n=786 median=-105.0% trimmed=-61.0% robustPnL=-4743$ | TEST n=507 median=-105.0% trimmed=-67.2% robustPnL=-3367$
+     size=$10 minliq=$0 gas=$3 | TRAIN n=786 median=-130.0% trimmed=-96.7% robustPnL=-7523$ | TEST n=507 median=-130.0% trimmed=-101.6% robustPnL=-5093$
+     size=$10 minliq=$5000 gas=$0 | TRAIN n=130 median=-14.9% trimmed=+10.9% robustPnL=+140$ | TEST n=98 median=-18.4% trimmed=+2.1% robustPnL=+20$
+     size=$10 minliq=$5000 gas=$3 | TRAIN n=130 median=-64.9% trimmed=-39.0% robustPnL=-499$ | TEST n=98 median=-68.4% trimmed=-47.9% robustPnL=-465$
+     size=$10 minliq=$20000 gas=$0 | TRAIN n=5 median=-21.6% trimmed=-24.2% robustPnL=-10$ | TEST n=3 median=-14.1% trimmed=-16.2% robustPnL=-3$
+     size=$10 minliq=$20000 gas=$3 | TRAIN n=5 median=-71.6% trimmed=-74.2% robustPnL=-30$ | TEST n=3 median=-64.1% trimmed=-66.2% robustPnL=-13$
+     size=$25 minliq=$0 gas=$0 | TRAIN n=786 median=-102.0% trimmed=-58.4% robustPnL=-11361$ | TEST n=507 median=-102.0% trimmed=-65.1% robustPnL=-8159$
      size=$25 minliq=$0 gas=$3 | TRAIN n=786 median=-112.0% trimmed=-72.8% robustPnL=-14151$ | TEST n=507 median=-112.0% trimmed=-79.0% robustPnL=-9890$
-     size=$25 minliq=$0 gas=$10 | TRAIN n=786 median=-140.0% trimmed=-111.9% robustPnL=-21769$ | TEST n=507 median=-140.0% trimmed=-116.3% robustPnL=-14566$
+     size=$25 minliq=$5000 gas=$0 | TRAIN n=130 median=-9.4% trimmed=+15.8% robustPnL=+506$ | TEST n=98 median=-13.1% trimmed=+7.2% robustPnL=+174$
      size=$25 minliq=$5000 gas=$3 | TRAIN n=130 median=-29.4% trimmed=-4.2% robustPnL=-134$ | TEST n=98 median=-33.1% trimmed=-12.8% robustPnL=-311$
-     size=$25 minliq=$5000 gas=$10 | TRAIN n=130 median=-85.4% trimmed=-59.8% robustPnL=-1914$ | TEST n=98 median=-89.1% trimmed=-68.4% robustPnL=-1659$
+     size=$25 minliq=$20000 gas=$0 | TRAIN n=5 median=-15.6% trimmed=-18.2% robustPnL=-18$ | TEST n=3 median=-8.3% trimmed=-10.4% robustPnL=-5$
      size=$25 minliq=$20000 gas=$3 | TRAIN n=5 median=-35.6% trimmed=-38.2% robustPnL=-38$ | TEST n=3 median=-28.3% trimmed=-30.4% robustPnL=-15$
-     size=$25 minliq=$20000 gas=$10 | TRAIN n=5 median=-91.6% trimmed=-94.2% robustPnL=-94$ | TEST n=3 median=-84.3% trimmed=-86.4% robustPnL=-43$
+     size=$100 minliq=$0 gas=$0 | TRAIN n=786 median=-100.5% trimmed=-59.8% robustPnL=-46556$ | TEST n=507 median=-100.5% trimmed=-66.6% robustPnL=-33386$
      size=$100 minliq=$0 gas=$3 | TRAIN n=786 median=-103.0% trimmed=-63.4% robustPnL=-49348$ | TEST n=507 median=-103.0% trimmed=-70.1% robustPnL=-35119$
-     size=$100 minliq=$0 gas=$10 | TRAIN n=786 median=-110.0% trimmed=-73.3% robustPnL=-57053$ | TEST n=507 median=-110.0% trimmed=-79.5% robustPnL=-39837$
+     size=$100 minliq=$5000 gas=$0 | TRAIN n=130 median=-10.0% trimmed=+13.5% robustPnL=+1731$ | TEST n=98 median=-14.4% trimmed=+5.0% robustPnL=+490$
      size=$100 minliq=$5000 gas=$3 | TRAIN n=130 median=-15.0% trimmed=+8.5% robustPnL=+1091$ | TEST n=98 median=-19.4% trimmed=+0.0% robustPnL=+5$
-     size=$100 minliq=$5000 gas=$10 | TRAIN n=130 median=-29.0% trimmed=-5.5% robustPnL=-701$ | TEST n=98 median=-33.4% trimmed=-14.0% robustPnL=-1353$
+     size=$100 minliq=$20000 gas=$0 | TRAIN n=5 median=-12.9% trimmed=-15.5% robustPnL=-62$ | TEST n=3 median=-6.0% trimmed=-8.2% robustPnL=-16$
      size=$100 minliq=$20000 gas=$3 | TRAIN n=5 median=-17.9% trimmed=-20.5% robustPnL=-82$ | TEST n=3 median=-11.0% trimmed=-13.2% robustPnL=-26$
-     size=$100 minliq=$20000 gas=$10 | TRAIN n=5 median=-31.9% trimmed=-34.5% robustPnL=-138$ | TEST n=3 median=-25.0% trimmed=-27.2% robustPnL=-54$
+     size=$500 minliq=$0 gas=$0 | TRAIN n=786 median=-100.1% trimmed=-66.2% robustPnL=-257504$ | TEST n=507 median=-100.1% trimmed=-73.4% robustPnL=-183815$
      size=$500 minliq=$0 gas=$3 | TRAIN n=786 median=-100.6% trimmed=-66.9% robustPnL=-260298$ | TEST n=507 median=-100.6% trimmed=-74.1% robustPnL=-185550$
-     size=$500 minliq=$0 gas=$10 | TRAIN n=786 median=-102.0% trimmed=-68.9% robustPnL=-268011$ | TEST n=507 median=-102.0% trimmed=-76.0% robustPnL=-190273$
+     size=$500 minliq=$5000 gas=$0 | TRAIN n=130 median=-25.2% trimmed=-7.1% robustPnL=-4516$ | TEST n=98 median=-28.5% trimmed=-11.8% robustPnL=-5725$
      size=$500 minliq=$5000 gas=$3 | TRAIN n=130 median=-26.2% trimmed=-8.1% robustPnL=-5156$ | TEST n=98 median=-29.5% trimmed=-12.8% robustPnL=-6210$
-     size=$500 minliq=$5000 gas=$10 | TRAIN n=130 median=-29.0% trimmed=-10.9% robustPnL=-6948$ | TEST n=98 median=-32.3% trimmed=-15.6% robustPnL=-7568$
+     size=$500 minliq=$20000 gas=$0 | TRAIN n=5 median=-13.4% trimmed=-17.1% robustPnL=-342$ | TEST n=3 median=-9.1% trimmed=-11.7% robustPnL=-117$
      size=$500 minliq=$20000 gas=$3 | TRAIN n=5 median=-14.4% trimmed=-18.1% robustPnL=-362$ | TEST n=3 median=-10.1% trimmed=-12.7% robustPnL=-127$
-     size=$500 minliq=$20000 gas=$10 | TRAIN n=5 median=-17.2% trimmed=-20.9% robustPnL=-418$ | TEST n=3 median=-12.9% trimmed=-15.5% robustPnL=-155$
    signal: basis=event delay=300s exit=[TP+300% SL-60%]
+     size=$10 minliq=$0 gas=$0 | TRAIN n=786 median=-105.0% trimmed=-61.0% robustPnL=-4746$ | TEST n=507 median=-105.0% trimmed=-67.5% robustPnL=-3383$
+     size=$10 minliq=$0 gas=$3 | TRAIN n=786 median=-130.0% trimmed=-96.7% robustPnL=-7526$ | TEST n=507 median=-130.0% trimmed=-102.0% robustPnL=-5108$
+     size=$10 minliq=$5000 gas=$0 | TRAIN n=130 median=-14.9% trimmed=+10.8% robustPnL=+138$ | TEST n=98 median=-18.4% trimmed=+2.0% robustPnL=+20$
+     size=$10 minliq=$5000 gas=$3 | TRAIN n=130 median=-64.9% trimmed=-39.1% robustPnL=-501$ | TEST n=98 median=-68.4% trimmed=-48.0% robustPnL=-465$
+     size=$10 minliq=$20000 gas=$0 | TRAIN n=5 median=-21.6% trimmed=-24.2% robustPnL=-10$ | TEST n=3 median=-14.1% trimmed=-16.2% robustPnL=-3$
+     size=$10 minliq=$20000 gas=$3 | TRAIN n=5 median=-71.6% trimmed=-74.2% robustPnL=-30$ | TEST n=3 median=-64.1% trimmed=-66.2% robustPnL=-13$
+     size=$25 minliq=$0 gas=$0 | TRAIN n=786 median=-102.0% trimmed=-58.4% robustPnL=-11368$ | TEST n=507 median=-102.0% trimmed=-65.5% robustPnL=-8200$
      size=$25 minliq=$0 gas=$3 | TRAIN n=786 median=-112.0% trimmed=-72.8% robustPnL=-14158$ | TEST n=507 median=-112.0% trimmed=-79.3% robustPnL=-9930$
-     size=$25 minliq=$0 gas=$10 | TRAIN n=786 median=-140.0% trimmed=-111.9% robustPnL=-21774$ | TEST n=507 median=-140.0% trimmed=-116.6% robustPnL=-14604$
+     size=$25 minliq=$5000 gas=$0 | TRAIN n=130 median=-9.4% trimmed=+15.7% robustPnL=+501$ | TEST n=98 median=-13.1% trimmed=+7.1% robustPnL=+173$
      size=$25 minliq=$5000 gas=$3 | TRAIN n=130 median=-29.4% trimmed=-4.3% robustPnL=-139$ | TEST n=98 median=-33.1% trimmed=-12.9% robustPnL=-312$
-     size=$25 minliq=$5000 gas=$10 | TRAIN n=130 median=-85.4% trimmed=-60.0% robustPnL=-1919$ | TEST n=98 median=-89.1% trimmed=-68.5% robustPnL=-1661$
+     size=$25 minliq=$20000 gas=$0 | TRAIN n=5 median=-15.6% trimmed=-18.2% robustPnL=-18$ | TEST n=3 median=-8.3% trimmed=-10.4% robustPnL=-5$
      size=$25 minliq=$20000 gas=$3 | TRAIN n=5 median=-35.6% trimmed=-38.2% robustPnL=-38$ | TEST n=3 median=-28.3% trimmed=-30.4% robustPnL=-15$
-     size=$25 minliq=$20000 gas=$10 | TRAIN n=5 median=-91.6% trimmed=-94.2% robustPnL=-94$ | TEST n=3 median=-84.3% trimmed=-86.4% robustPnL=-43$
+     size=$100 minliq=$0 gas=$0 | TRAIN n=786 median=-100.5% trimmed=-59.9% robustPnL=-46575$ | TEST n=507 median=-100.5% trimmed=-66.9% robustPnL=-33539$
      size=$100 minliq=$0 gas=$3 | TRAIN n=786 median=-103.0% trimmed=-63.5% robustPnL=-49368$ | TEST n=507 median=-103.0% trimmed=-70.4% robustPnL=-35272$
-     size=$100 minliq=$0 gas=$10 | TRAIN n=786 median=-110.0% trimmed=-73.4% robustPnL=-57071$ | TEST n=507 median=-110.0% trimmed=-79.8% robustPnL=-39989$
+     size=$100 minliq=$5000 gas=$0 | TRAIN n=130 median=-10.0% trimmed=+13.3% robustPnL=+1706$ | TEST n=98 median=-14.4% trimmed=+5.0% robustPnL=+487$
      size=$100 minliq=$5000 gas=$3 | TRAIN n=130 median=-15.0% trimmed=+8.3% robustPnL=+1066$ | TEST n=98 median=-19.4% trimmed=+0.0% robustPnL=+2$
-     size=$100 minliq=$5000 gas=$10 | TRAIN n=130 median=-29.0% trimmed=-5.7% robustPnL=-726$ | TEST n=98 median=-33.4% trimmed=-14.0% robustPnL=-1356$
+     size=$100 minliq=$20000 gas=$0 | TRAIN n=5 median=-12.9% trimmed=-15.5% robustPnL=-62$ | TEST n=3 median=-6.0% trimmed=-8.2% robustPnL=-16$
      size=$100 minliq=$20000 gas=$3 | TRAIN n=5 median=-17.9% trimmed=-20.5% robustPnL=-82$ | TEST n=3 median=-11.0% trimmed=-13.2% robustPnL=-26$
-     size=$100 minliq=$20000 gas=$10 | TRAIN n=5 median=-31.9% trimmed=-34.5% robustPnL=-138$ | TEST n=3 median=-25.0% trimmed=-27.2% robustPnL=-54$
+     size=$500 minliq=$0 gas=$0 | TRAIN n=786 median=-100.1% trimmed=-66.2% robustPnL=-257579$ | TEST n=507 median=-100.1% trimmed=-73.6% robustPnL=-184438$
      size=$500 minliq=$0 gas=$3 | TRAIN n=786 median=-100.6% trimmed=-66.9% robustPnL=-260373$ | TEST n=507 median=-100.6% trimmed=-74.3% robustPnL=-186172$
-     size=$500 minliq=$0 gas=$10 | TRAIN n=786 median=-102.0% trimmed=-68.9% robustPnL=-268085$ | TEST n=507 median=-102.0% trimmed=-76.2% robustPnL=-190894$
+     size=$500 minliq=$5000 gas=$0 | TRAIN n=130 median=-25.2% trimmed=-7.2% robustPnL=-4595$ | TEST n=98 median=-28.5% trimmed=-11.8% robustPnL=-5727$
      size=$500 minliq=$5000 gas=$3 | TRAIN n=130 median=-26.2% trimmed=-8.2% robustPnL=-5235$ | TEST n=98 median=-29.5% trimmed=-12.8% robustPnL=-6212$
-     size=$500 minliq=$5000 gas=$10 | TRAIN n=130 median=-29.0% trimmed=-11.0% robustPnL=-7027$ | TEST n=98 median=-32.3% trimmed=-15.6% robustPnL=-7570$
+     size=$500 minliq=$20000 gas=$0 | TRAIN n=5 median=-13.4% trimmed=-17.1% robustPnL=-342$ | TEST n=3 median=-9.1% trimmed=-11.7% robustPnL=-117$
      size=$500 minliq=$20000 gas=$3 | TRAIN n=5 median=-14.4% trimmed=-18.1% robustPnL=-362$ | TEST n=3 median=-10.1% trimmed=-12.7% robustPnL=-127$
-     size=$500 minliq=$20000 gas=$10 | TRAIN n=5 median=-17.2% trimmed=-20.9% robustPnL=-418$ | TEST n=3 median=-12.9% trimmed=-15.5% robustPnL=-155$
    signal: basis=post delay=300s exit=[hold 4h]
+     size=$10 minliq=$0 gas=$0 | TRAIN n=786 median=-105.0% trimmed=-68.5% robustPnL=-5329$ | TEST n=507 median=-105.0% trimmed=-73.6% robustPnL=-3686$
+     size=$10 minliq=$0 gas=$3 | TRAIN n=786 median=-130.0% trimmed=-104.0% robustPnL=-8089$ | TEST n=507 median=-130.0% trimmed=-107.8% robustPnL=-5401$
+     size=$10 minliq=$5000 gas=$0 | TRAIN n=130 median=-11.2% trimmed=+10.3% robustPnL=+132$ | TEST n=98 median=-11.2% trimmed=-16.2% robustPnL=-157$
+     size=$10 minliq=$5000 gas=$3 | TRAIN n=130 median=-61.2% trimmed=-39.5% robustPnL=-506$ | TEST n=98 median=-61.2% trimmed=-65.8% robustPnL=-638$
+     size=$10 minliq=$20000 gas=$0 | TRAIN n=5 median=-10.8% trimmed=-12.6% robustPnL=-5$ | TEST n=3 median=-10.7% trimmed=-10.7% robustPnL=-2$
+     size=$10 minliq=$20000 gas=$3 | TRAIN n=5 median=-60.8% trimmed=-62.6% robustPnL=-25$ | TEST n=3 median=-60.7% trimmed=-60.7% robustPnL=-12$
+     size=$25 minliq=$0 gas=$0 | TRAIN n=786 median=-102.0% trimmed=-65.8% robustPnL=-12789$ | TEST n=507 median=-102.0% trimmed=-71.3% robustPnL=-8931$
      size=$25 minliq=$0 gas=$3 | TRAIN n=786 median=-112.0% trimmed=-80.0% robustPnL=-15567$ | TEST n=507 median=-112.0% trimmed=-85.1% robustPnL=-10655$
-     size=$25 minliq=$0 gas=$10 | TRAIN n=786 median=-140.0% trimmed=-119.0% robustPnL=-23152$ | TEST n=507 median=-140.0% trimmed=-122.5% robustPnL=-15345$
+     size=$25 minliq=$5000 gas=$0 | TRAIN n=130 median=-6.2% trimmed=+15.2% robustPnL=+486$ | TEST n=98 median=-6.1% trimmed=-11.0% robustPnL=-266$
      size=$25 minliq=$5000 gas=$3 | TRAIN n=130 median=-26.2% trimmed=-4.8% robustPnL=-154$ | TEST n=98 median=-26.1% trimmed=-30.9% robustPnL=-750$
-     size=$25 minliq=$5000 gas=$10 | TRAIN n=130 median=-82.2% trimmed=-60.2% robustPnL=-1927$ | TEST n=98 median=-82.1% trimmed=-85.9% robustPnL=-2082$
+     size=$25 minliq=$20000 gas=$0 | TRAIN n=5 median=-5.1% trimmed=-6.8% robustPnL=-7$ | TEST n=3 median=-4.9% trimmed=-4.9% robustPnL=-2$
      size=$25 minliq=$20000 gas=$3 | TRAIN n=5 median=-25.1% trimmed=-26.8% robustPnL=-27$ | TEST n=3 median=-24.9% trimmed=-24.9% robustPnL=-12$
-     size=$25 minliq=$20000 gas=$10 | TRAIN n=5 median=-81.1% trimmed=-82.8% robustPnL=-83$ | TEST n=3 median=-80.9% trimmed=-80.9% robustPnL=-40$
+     size=$100 minliq=$0 gas=$0 | TRAIN n=786 median=-100.5% trimmed=-66.6% robustPnL=-51844$ | TEST n=507 median=-100.5% trimmed=-72.4% robustPnL=-36261$
      size=$100 minliq=$0 gas=$3 | TRAIN n=786 median=-103.0% trimmed=-70.2% robustPnL=-54630$ | TEST n=507 median=-103.0% trimmed=-75.8% robustPnL=-37988$
-     size=$100 minliq=$0 gas=$10 | TRAIN n=786 median=-110.0% trimmed=-80.1% robustPnL=-62314$ | TEST n=507 median=-110.0% trimmed=-85.3% robustPnL=-42728$
+     size=$100 minliq=$5000 gas=$0 | TRAIN n=130 median=-7.5% trimmed=+11.9% robustPnL=+1529$ | TEST n=98 median=-7.4% trimmed=-12.7% robustPnL=-1231$
      size=$100 minliq=$5000 gas=$3 | TRAIN n=130 median=-12.5% trimmed=+6.9% robustPnL=+889$ | TEST n=98 median=-12.4% trimmed=-17.7% robustPnL=-1716$
-     size=$100 minliq=$5000 gas=$10 | TRAIN n=130 median=-26.5% trimmed=-7.1% robustPnL=-903$ | TEST n=98 median=-26.4% trimmed=-31.7% robustPnL=-3072$
+     size=$100 minliq=$20000 gas=$0 | TRAIN n=5 median=-3.4% trimmed=-4.3% robustPnL=-17$ | TEST n=3 median=-2.7% trimmed=-2.8% robustPnL=-6$
      size=$100 minliq=$20000 gas=$3 | TRAIN n=5 median=-8.4% trimmed=-9.3% robustPnL=-37$ | TEST n=3 median=-7.7% trimmed=-7.8% robustPnL=-16$
-     size=$100 minliq=$20000 gas=$10 | TRAIN n=5 median=-22.4% trimmed=-23.3% robustPnL=-93$ | TEST n=3 median=-21.7% trimmed=-21.8% robustPnL=-44$
+     size=$500 minliq=$0 gas=$0 | TRAIN n=786 median=-100.1% trimmed=-72.2% robustPnL=-280993$ | TEST n=507 median=-100.1% trimmed=-77.5% robustPnL=-194245$
      size=$500 minliq=$0 gas=$3 | TRAIN n=786 median=-100.6% trimmed=-73.0% robustPnL=-283780$ | TEST n=507 median=-100.6% trimmed=-78.2% robustPnL=-195973$
-     size=$500 minliq=$0 gas=$10 | TRAIN n=786 median=-102.0% trimmed=-74.9% robustPnL=-291484$ | TEST n=507 median=-102.0% trimmed=-80.1% robustPnL=-200722$
+     size=$500 minliq=$5000 gas=$0 | TRAIN n=130 median=-23.5% trimmed=-10.5% robustPnL=-6690$ | TEST n=98 median=-24.2% trimmed=-27.1% robustPnL=-13154$
      size=$500 minliq=$5000 gas=$3 | TRAIN n=130 median=-24.5% trimmed=-11.5% robustPnL=-7330$ | TEST n=98 median=-25.2% trimmed=-28.1% robustPnL=-13639$
-     size=$500 minliq=$5000 gas=$10 | TRAIN n=130 median=-27.3% trimmed=-14.3% robustPnL=-9122$ | TEST n=98 median=-28.0% trimmed=-30.9% robustPnL=-14997$
+     size=$500 minliq=$20000 gas=$0 | TRAIN n=5 median=-5.8% trimmed=-6.5% robustPnL=-130$ | TEST n=3 median=-5.9% trimmed=-6.6% robustPnL=-66$
      size=$500 minliq=$20000 gas=$3 | TRAIN n=5 median=-6.8% trimmed=-7.5% robustPnL=-150$ | TEST n=3 median=-6.9% trimmed=-7.6% robustPnL=-76$
-     size=$500 minliq=$20000 gas=$10 | TRAIN n=5 median=-9.6% trimmed=-10.3% robustPnL=-206$ | TEST n=3 median=-9.7% trimmed=-10.4% robustPnL=-104$
   BASELINE basis=post delay=60s exit=[hold 1h] size=$100 minliq=$5000 gas=$3
        ALL   n=228 win=11% median=-12.4% [p25 -18% p75 -11%] mean=+18.2% trimmed-mean(-top1%)=-5.1% PnL=+4141$ robustPnL=-1149$ rug=0% big(+100%)=5.3% top1%-share=128%
   ONE-FACTOR (others at baseline), all trades:
@@ -592,13 +748,244 @@ GROUP B_recent: first alert = ATL, previous high < 7 days earlier | tokens=1347
    by size:
      25                 n=228 win=9% median=-26.1% [p25 -32% p75 -26%] mean=+7.2% trimmed-mean(-top1%)=-18.5% PnL=+409$ robustPnL=-1038$ rug=1% big(+100%)=5.3% top1%-share=354%
      100                n=228 win=11% median=-12.4% [p25 -18% p75 -11%] mean=+18.2% trimmed-mean(-top1%)=-5.1% PnL=+4141$ robustPnL=-1149$ rug=0% big(+100%)=5.3% top1%-share=128%
+     10                 n=228 win=7% median=-61.2% [p25 -67% p75 -61%] mean=-27.3% trimmed-mean(-top1%)=-53.4% PnL=-622$ robustPnL=-1202$ rug=10% big(+100%)=4.4% top1%-share=0%
      500                n=228 win=8% median=-24.5% [p25 -29% p75 -20%] mean=-1.7% trimmed-mean(-top1%)=-17.5% PnL=-1947$ robustPnL=-19698$ rug=1% big(+100%)=4.4% top1%-share=0%
    by minliq:
+     10000              n=56 win=16% median=-10.2% [p25 -20% p75 -8%] mean=+40.1% trimmed-mean(-top1%)=+25.3% PnL=+2246$ robustPnL=+1390$ rug=0% big(+100%)=12.5% top1%-share=38%
+     50000              n=4 win=0% median=-7.0% [p25 -7% p75 -7%] mean=-8.0% trimmed-mean(-top1%)=-8.4% PnL=-32$ robustPnL=-25$ rug=0% big(+100%)=0.0% top1%-share=0%
      20000              n=8 win=12% median=-7.1% [p25 -8% p75 -7%] mean=+43.7% trimmed-mean(-top1%)=-8.0% PnL=+350$ robustPnL=-56$ rug=0% big(+100%)=12.5% top1%-share=116%
      5000               n=228 win=11% median=-12.4% [p25 -18% p75 -11%] mean=+18.2% trimmed-mean(-top1%)=-5.1% PnL=+4141$ robustPnL=-1149$ rug=0% big(+100%)=5.3% top1%-share=128%
      0                  n=1292 win=5% median=-103.0% [p25 -103% p75 -17%] mean=-60.6% trimmed-mean(-top1%)=-70.4% PnL=-78297$ robustPnL=-90055$ rug=63% big(+100%)=1.6% top1%-share=0%
    by gas:
+     0.5                n=228 win=11% median=-7.4% [p25 -13% p75 -6%] mean=+23.2% trimmed-mean(-top1%)=-0.1% PnL=+5281$ robustPnL=-24$ rug=0% big(+100%)=5.3% top1%-share=100%
      3                  n=228 win=11% median=-12.4% [p25 -18% p75 -11%] mean=+18.2% trimmed-mean(-top1%)=-5.1% PnL=+4141$ robustPnL=-1149$ rug=0% big(+100%)=5.3% top1%-share=128%
-     10                 n=228 win=9% median=-26.4% [p25 -32% p75 -25%] mean=+4.2% trimmed-mean(-top1%)=-19.1% PnL=+956$ robustPnL=-4292$ rug=2% big(+100%)=4.8% top1%-share=549%
+
+##############################################################################
+EXTRA ANALYSIS FOR GROUP A_fresh (the only group with a candidate edge)
+
+1) LIQUIDITY CURVE at size=$100 gas=$3 (all trades, train+test):
+   signal: basis=event delay=12s exit=[hold 30m]
+     minliq=$0      n=6693 win=11% median=-103.0% [p25 -103% p75 -95%] mean=-15.3% trimmed-mean(-top1%)=-69.9% PnL=-102213$ robustPnL=-463472$ rug=76% big(+100%)=5.5% top1%-share=0%
+     minliq=$5000   n=1046 win=45% median=-10.9% [p25 -67% p75 +88%] mean=+166.1% trimmed-mean(-top1%)=+70.5% PnL=+173771$ robustPnL=+72990$ rug=11% big(+100%)=23.3% top1%-share=58%
+     minliq=$10000  n=298 win=64% median=+49.2% [p25 -24% p75 +229%] mean=+469.2% trimmed-mean(-top1%)=+248.0% PnL=+139816$ robustPnL=+73157$ rug=4% big(+100%)=40.3% top1%-share=48%
+     minliq=$20000  n=95 win=67% median=+80.3% [p25 -12% p75 +378%] mean=+521.6% trimmed-mean(-top1%)=+402.2% PnL=+49550$ robustPnL=+37808$ rug=4% big(+100%)=47.4% top1%-share=24%
+     minliq=$50000  n=30 win=77% median=+136.6% [p25 +20% p75 +880%] mean=+495.6% trimmed-mean(-top1%)=+412.5% PnL=+14868$ robustPnL=+11963$ rug=10% big(+100%)=53.3% top1%-share=20%
+   signal: basis=event delay=12s exit=[hold 4h]
+     minliq=$0      n=6693 win=8% median=-103.0% [p25 -103% p75 -101%] mean=+23.2% trimmed-mean(-top1%)=-73.3% PnL=+155463$ robustPnL=-485665$ rug=81% big(+100%)=4.3% top1%-share=412%
+     minliq=$5000   n=1046 win=28% median=-71.7% [p25 -93% p75 +23%] mean=+286.3% trimmed-mean(-top1%)=+100.9% PnL=+299494$ robustPnL=+104386$ rug=30% big(+100%)=17.1% top1%-share=65%
+     minliq=$10000  n=298 win=53% median=+20.7% [p25 -75% p75 +364%] mean=+996.6% trimmed-mean(-top1%)=+618.2% PnL=+296985$ robustPnL=+182362$ rug=13% big(+100%)=38.3% top1%-share=39%
+     minliq=$20000  n=95 win=68% median=+117.6% [p25 -35% p75 +930%] mean=+1119.0% trimmed-mean(-top1%)=+960.5% PnL=+106308$ robustPnL=+90290$ rug=5% big(+100%)=51.6% top1%-share=15%
+     minliq=$50000  n=30 win=77% median=+352.0% [p25 +16% p75 +1733%] mean=+1357.8% trimmed-mean(-top1%)=+1125.7% PnL=+40734$ robustPnL=+32645$ rug=7% big(+100%)=63.3% top1%-share=20%
+   signal: basis=post delay=60s exit=[hold 1h]
+     minliq=$0      n=6699 win=9% median=-103.0% [p25 -103% p75 -97%] mean=-17.9% trimmed-mean(-top1%)=-75.7% PnL=-120025$ robustPnL=-501739$ rug=78% big(+100%)=4.6% top1%-share=0%
+     minliq=$5000   n=1046 win=37% median=-34.6% [p25 -86% p75 +44%] mean=+153.4% trimmed-mean(-top1%)=+34.3% PnL=+160484$ robustPnL=+35536$ rug=21% big(+100%)=18.5% top1%-share=78%
+     minliq=$10000  n=298 win=58% median=+20.9% [p25 -39% p75 +181%] mean=+529.5% trimmed-mean(-top1%)=+212.9% PnL=+157796$ robustPnL=+62817$ rug=7% big(+100%)=34.6% top1%-share=60%
+     minliq=$20000  n=95 win=64% median=+81.3% [p25 -19% p75 +295%] mean=+462.2% trimmed-mean(-top1%)=+284.2% PnL=+43907$ robustPnL=+26713$ rug=4% big(+100%)=47.4% top1%-share=39%
+     minliq=$50000  n=30 win=67% median=+119.2% [p25 -19% p75 +564%] mean=+355.0% trimmed-mean(-top1%)=+285.6% PnL=+10649$ robustPnL=+8281$ rug=7% big(+100%)=53.3% top1%-share=22%
+   signal: basis=event delay=12s exit=[TRAIL(after +0%) 30% below peak, initial SL none]
+     minliq=$0      n=6693 win=12% median=-103.0% [p25 -103% p75 -86%] mean=+5.8% trimmed-mean(-top1%)=-69.9% PnL=+38904$ robustPnL=-463341$ rug=74% big(+100%)=4.9% top1%-share=1291%
+     minliq=$5000   n=1046 win=44% median=-8.2% [p25 -37% p75 +58%] mean=+160.7% trimmed-mean(-top1%)=+49.1% PnL=+168129$ robustPnL=+50810$ rug=0% big(+100%)=17.7% top1%-share=70%
+     minliq=$10000  n=298 win=52% median=+5.0% [p25 -29% p75 +143%] mean=+433.3% trimmed-mean(-top1%)=+138.9% PnL=+129122$ robustPnL=+40984$ rug=0% big(+100%)=27.5% top1%-share=68%
+     minliq=$20000  n=95 win=58% median=+14.4% [p25 -24% p75 +237%] mean=+302.8% trimmed-mean(-top1%)=+181.4% PnL=+28770$ robustPnL=+17047$ rug=0% big(+100%)=37.9% top1%-share=41%
+     minliq=$50000  n=30 win=63% median=+84.7% [p25 -24% p75 +162%] mean=+200.2% trimmed-mean(-top1%)=+152.3% PnL=+6007$ robustPnL=+4416$ rug=0% big(+100%)=40.0% top1%-share=26%
+
+2) ALL EXIT RULES for entry event+12s, size=$100, minliq=$5000, gas=$3 (sorted by robust profit):
+   hold 4h                                                        n=1046 win=28% median=-71.7% [p25 -93% p75 +23%] mean=+286.3% trimmed-mean(-top1%)=+100.9% PnL=+299494$ robustPnL=+104386$ rug=30% big(+100%)=17.1% top1%-share=65%
+   hold 1d                                                        n=1046 win=19% median=-85.2% [p25 -97% p75 -39%] mean=+359.4% trimmed-mean(-top1%)=+81.6% PnL=+375914$ robustPnL=+84433$ rug=43% big(+100%)=13.5% top1%-share=78%
+   hold 30m                                                       n=1046 win=45% median=-10.9% [p25 -67% p75 +88%] mean=+166.1% trimmed-mean(-top1%)=+70.5% PnL=+173771$ robustPnL=+72990$ rug=11% big(+100%)=23.3% top1%-share=58%
+   TRAIL(after +0%) 50% below peak, initial SL none               n=1046 win=42% median=-16.6% [p25 -49% p75 +61%] mean=+178.1% trimmed-mean(-top1%)=+67.8% PnL=+186292$ robustPnL=+70192$ rug=0% big(+100%)=20.0% top1%-share=62%
+   hold 1h                                                        n=1046 win=39% median=-31.2% [p25 -82% p75 +72%] mean=+210.5% trimmed-mean(-top1%)=+67.5% PnL=+220220$ robustPnL=+69823$ rug=19% big(+100%)=21.6% top1%-share=68%
+   hold 3d                                                        n=1046 win=15% median=-90.6% [p25 -98% p75 -59%] mean=+431.5% trimmed-mean(-top1%)=+61.9% PnL=+451336$ robustPnL=+64048$ rug=51% big(+100%)=10.2% top1%-share=86%
+   TRAIL(after +100%) 30% below peak, initial SL-40%              n=1046 win=48% median=-8.2% [p25 -52% p75 +80%] mean=+167.0% trimmed-mean(-top1%)=+53.8% PnL=+174639$ robustPnL=+55636$ rug=0% big(+100%)=21.2% top1%-share=68%
+   TP+300% SL none                                                n=1046 win=42% median=-81.3% [p25 -98% p75 +254%] mean=+73.0% trimmed-mean(-top1%)=+53.5% PnL=+76358$ robustPnL=+55356$ rug=43% big(+100%)=39.0% top1%-share=28%
+   hold 15m                                                       n=1046 win=49% median=-2.1% [p25 -48% p75 +82%] mean=+89.4% trimmed-mean(-top1%)=+52.4% PnL=+93556$ robustPnL=+54266$ rug=6% big(+100%)=21.6% top1%-share=42%
+   TRAIL(after +0%) 30% below peak, initial SL none               n=1046 win=44% median=-8.2% [p25 -37% p75 +58%] mean=+160.7% trimmed-mean(-top1%)=+49.1% PnL=+168129$ robustPnL=+50810$ rug=0% big(+100%)=17.7% top1%-share=70%
+   TRAIL(after +50%) 25% below peak, initial SL-40%               n=1046 win=51% median=+2.3% [p25 -48% p75 +67%] mean=+119.2% trimmed-mean(-top1%)=+46.5% PnL=+124669$ robustPnL=+48090$ rug=0% big(+100%)=18.1% top1%-share=61%
+   TP+300% SL-40%                                                 n=1046 win=32% median=-46.9% [p25 -56% p75 +187%] mean=+62.2% trimmed-mean(-top1%)=+42.7% PnL=+65073$ robustPnL=+44143$ rug=0% big(+100%)=28.4% top1%-share=32%
+   TP+300% SL-60%                                                 n=1046 win=35% median=-67.1% [p25 -72% p75 +213%] mean=+61.0% trimmed-mean(-top1%)=+41.4% PnL=+63811$ robustPnL=+42881$ rug=2% big(+100%)=31.5% top1%-share=33%
+   TP+300% SL-20%                                                 n=1046 win=31% median=-29.3% [p25 -41% p75 +60%] mean=+60.3% trimmed-mean(-top1%)=+41.0% PnL=+63091$ robustPnL=+42423$ rug=0% big(+100%)=24.3% top1%-share=33%
+   TRAIL(after +0%) 20% below peak, initial SL none               n=1046 win=46% median=-5.6% [p25 -33% p75 +53%] mean=+76.0% trimmed-mean(-top1%)=+39.4% PnL=+79475$ robustPnL=+40781$ rug=0% big(+100%)=16.3% top1%-share=49%
+   hold 5m                                                        n=1046 win=51% median=+1.0% [p25 -29% p75 +63%] mean=+50.2% trimmed-mean(-top1%)=+37.5% PnL=+52513$ robustPnL=+38797$ rug=2% big(+100%)=17.0% top1%-share=26%
+   hold 6d                                                        n=1046 win=13% median=-91.8% [p25 -99% p75 -64%] mean=+372.2% trimmed-mean(-top1%)=+35.6% PnL=+389365$ robustPnL=+36816$ rug=54% big(+100%)=9.6% top1%-share=91%
+   TP+100% SL none                                                n=1046 win=64% median=+66.6% [p25 -94% p75 +102%] mean=+44.4% trimmed-mean(-top1%)=+34.7% PnL=+46483$ robustPnL=+35876$ rug=29% big(+100%)=26.0% top1%-share=23%
+   TP+100% SL-60%                                                 n=1046 win=55% median=+38.0% [p25 -70% p75 +97%] mean=+38.2% trimmed-mean(-top1%)=+28.3% PnL=+39931$ robustPnL=+29324$ rug=1% big(+100%)=23.2% top1%-share=27%
+   TP+50% SL none                                                 n=1046 win=73% median=+37.5% [p25 -6% p75 +59%] mean=+36.3% trimmed-mean(-top1%)=+27.6% PnL=+37987$ robustPnL=+28562$ rug=18% big(+100%)=12.5% top1%-share=25%
+   TP+100% SL-40%                                                 n=1046 win=49% median=-5.0% [p25 -52% p75 +93%] mean=+37.2% trimmed-mean(-top1%)=+27.3% PnL=+38863$ robustPnL=+28256$ rug=0% big(+100%)=21.5% top1%-share=27%
+   TP+100% SL-20%                                                 n=1046 win=44% median=-16.6% [p25 -37% p75 +89%] mean=+35.3% trimmed-mean(-top1%)=+25.4% PnL=+36939$ robustPnL=+26331$ rug=0% big(+100%)=19.5% top1%-share=29%
+   TP+50% SL-40%                                                  n=1046 win=60% median=+26.9% [p25 -46% p75 +57%] mean=+32.1% trimmed-mean(-top1%)=+23.3% PnL=+33563$ robustPnL=+24138$ rug=0% big(+100%)=11.5% top1%-share=28%
+   TP+50% SL-60%                                                  n=1046 win=65% median=+33.5% [p25 -57% p75 +57%] mean=+32.1% trimmed-mean(-top1%)=+23.3% PnL=+33559$ robustPnL=+24134$ rug=1% big(+100%)=11.8% top1%-share=28%
+   TP+50% SL-20%                                                  n=1046 win=53% median=+10.6% [p25 -34% p75 +53%] mean=+29.8% trimmed-mean(-top1%)=+21.0% PnL=+31126$ robustPnL=+21701$ rug=0% big(+100%)=11.0% top1%-share=30%
+
+3) SAME with minliq=$20000 (small sample; high-liquidity launches):
+   hold 6d                                                        n=95 win=53% median=+27.6% [p25 -81% p75 +864%] mean=+2671.3% trimmed-mean(-top1%)=+2012.0% PnL=+253772$ robustPnL=+189130$ rug=16% big(+100%)=43.2% top1%-share=25%
+   hold 3d                                                        n=95 win=53% median=+17.4% [p25 -62% p75 +621%] mean=+2065.3% trimmed-mean(-top1%)=+1674.3% PnL=+196202$ robustPnL=+157381$ rug=16% big(+100%)=44.2% top1%-share=20%
+   hold 1d                                                        n=95 win=57% median=+106.9% [p25 -63% p75 +1068%] mean=+1295.7% trimmed-mean(-top1%)=+1127.9% PnL=+123088$ robustPnL=+106022$ rug=9% big(+100%)=50.5% top1%-share=14%
+   hold 4h                                                        n=95 win=68% median=+117.6% [p25 -35% p75 +930%] mean=+1119.0% trimmed-mean(-top1%)=+960.5% PnL=+106308$ robustPnL=+90290$ rug=5% big(+100%)=51.6% top1%-share=15%
+   hold 1h                                                        n=95 win=63% median=+90.0% [p25 -18% p75 +521%] mean=+722.4% trimmed-mean(-top1%)=+551.8% PnL=+68631$ robustPnL=+51868$ rug=4% big(+100%)=48.4% top1%-share=24%
+   hold 30m                                                       n=95 win=67% median=+80.3% [p25 -12% p75 +378%] mean=+521.6% trimmed-mean(-top1%)=+402.2% PnL=+49550$ robustPnL=+37808$ rug=4% big(+100%)=47.4% top1%-share=24%
+   TRAIL(after +0%) 50% below peak, initial SL none               n=95 win=62% median=+62.6% [p25 -17% p75 +355%] mean=+423.4% trimmed-mean(-top1%)=+303.2% PnL=+40224$ robustPnL=+28501$ rug=0% big(+100%)=45.3% top1%-share=29%
+   hold 15m                                                       n=95 win=66% median=+61.9% [p25 -17% p75 +238%] mean=+340.4% trimmed-mean(-top1%)=+298.1% PnL=+32340$ robustPnL=+28018$ rug=3% big(+100%)=43.2% top1%-share=13%
+   TP+300% SL none                                                n=95 win=74% median=+259.3% [p25 -5% p75 +324%] mean=+216.3% trimmed-mean(-top1%)=+201.4% PnL=+20548$ robustPnL=+18931$ rug=11% big(+100%)=68.4% top1%-share=8%
+   TRAIL(after +100%) 30% below peak, initial SL-40%              n=95 win=61% median=+62.7% [p25 -35% p75 +243%] mean=+309.4% trimmed-mean(-top1%)=+188.0% PnL=+29390$ robustPnL=+17668$ rug=0% big(+100%)=43.2% top1%-share=40%
+   TRAIL(after +0%) 30% below peak, initial SL none               n=95 win=58% median=+14.4% [p25 -24% p75 +237%] mean=+302.8% trimmed-mean(-top1%)=+181.4% PnL=+28770$ robustPnL=+17047$ rug=0% big(+100%)=37.9% top1%-share=41%
+   TRAIL(after +50%) 25% below peak, initial SL-40%               n=95 win=61% median=+34.2% [p25 -28% p75 +206%] mean=+292.9% trimmed-mean(-top1%)=+171.3% PnL=+27828$ robustPnL=+16106$ rug=0% big(+100%)=37.9% top1%-share=42%
+
+4) SIZE AND GAS (entry event+12s, exit hold 30m), by minimum liquidity:
+   minliq=$5000   gas=$0.5  size=$10   n=1046 win=45% median=-10.6% [p25 -69% p75 +92%] mean=+188.6% trimmed-mean(-top1%)=+75.7% PnL=+19726$ robustPnL=+7836$ rug=13% big(+100%)=24.2% top1%-share=60%
+   minliq=$5000   gas=$0.5  size=$25   n=1046 win=48% median=-4.8% [p25 -63% p75 +97%] mean=+189.6% trimmed-mean(-top1%)=+80.1% PnL=+49572$ robustPnL=+20720$ rug=10% big(+100%)=24.7% top1%-share=58%
+   minliq=$5000   gas=$0.5  size=$100  n=1046 win=48% median=-5.9% [p25 -62% p75 +93%] mean=+171.1% trimmed-mean(-top1%)=+75.5% PnL=+178999$ robustPnL=+78163$ rug=8% big(+100%)=24.0% top1%-share=56%
+   minliq=$5000   gas=$0.5  size=$500  n=1046 win=41% median=-19.2% [p25 -67% p75 +60%] mean=+105.8% trimmed-mean(-top1%)=+45.8% PnL=+553404$ robustPnL=+236928$ rug=8% big(+100%)=19.9% top1%-share=57%
+   minliq=$5000   gas=$3    size=$10   n=1046 win=31% median=-60.6% [p25 -119% p75 +42%] mean=+141.4% trimmed-mean(-top1%)=+28.6% PnL=+14795$ robustPnL=+2959$ rug=38% big(+100%)=19.0% top1%-share=80%
+   minliq=$5000   gas=$3    size=$25   n=1046 win=40% median=-24.8% [p25 -83% p75 +77%] mean=+169.9% trimmed-mean(-top1%)=+60.4% PnL=+44435$ robustPnL=+15638$ rug=22% big(+100%)=22.7% top1%-share=65%
+   minliq=$5000   gas=$3    size=$100  n=1046 win=45% median=-10.9% [p25 -67% p75 +88%] mean=+166.1% trimmed-mean(-top1%)=+70.5% PnL=+173771$ robustPnL=+72990$ rug=11% big(+100%)=23.3% top1%-share=58%
+   minliq=$5000   gas=$3    size=$500  n=1046 win=40% median=-20.2% [p25 -68% p75 +59%] mean=+104.8% trimmed-mean(-top1%)=+44.8% PnL=+548174$ robustPnL=+231753$ rug=9% big(+100%)=19.6% top1%-share=58%
+   minliq=$20000  gas=$0.5  size=$10   n=95 win=66% median=+77.1% [p25 -15% p75 +386%] mean=+536.3% trimmed-mean(-top1%)=+411.7% PnL=+5095$ robustPnL=+3870$ rug=5% big(+100%)=47.4% top1%-share=24%
+   minliq=$20000  gas=$0.5  size=$25   n=95 win=69% median=+82.9% [p25 -9% p75 +390%] mean=+539.1% trimmed-mean(-top1%)=+415.4% PnL=+12803$ robustPnL=+9761$ rug=3% big(+100%)=47.4% top1%-share=24%
+   minliq=$20000  gas=$0.5  size=$100  n=95 win=69% median=+85.3% [p25 -7% p75 +383%] mean=+526.6% trimmed-mean(-top1%)=+407.2% PnL=+50025$ robustPnL=+38278$ rug=1% big(+100%)=47.4% top1%-share=23%
+   minliq=$20000  gas=$0.5  size=$500  n=95 win=68% median=+77.3% [p25 -11% p75 +343%] mean=+459.5% trimmed-mean(-top1%)=+359.1% PnL=+218280$ robustPnL=+168789$ rug=1% big(+100%)=45.3% top1%-share=23%
+   minliq=$20000  gas=$3    size=$10   n=95 win=56% median=+27.1% [p25 -65% p75 +336%] mean=+487.1% trimmed-mean(-top1%)=+362.5% PnL=+4628$ robustPnL=+3408$ rug=14% big(+100%)=40.0% top1%-share=26%
+   minliq=$20000  gas=$3    size=$25   n=95 win=61% median=+62.9% [p25 -29% p75 +370%] mean=+519.1% trimmed-mean(-top1%)=+395.4% PnL=+12329$ robustPnL=+9291$ rug=6% big(+100%)=45.3% top1%-share=25%
+   minliq=$20000  gas=$3    size=$100  n=95 win=67% median=+80.3% [p25 -12% p75 +378%] mean=+521.6% trimmed-mean(-top1%)=+402.2% PnL=+49550$ robustPnL=+37808$ rug=4% big(+100%)=47.4% top1%-share=24%
+   minliq=$20000  gas=$3    size=$500  n=95 win=67% median=+76.3% [p25 -12% p75 +342%] mean=+458.5% trimmed-mean(-top1%)=+358.1% PnL=+217805$ robustPnL=+168319$ rug=1% big(+100%)=45.3% top1%-share=23%
+
+5) DISTRIBUTION OF OUTCOMES (who makes the profit):
+    event+12s exit=[hold 30m] size=$100 minliq=$5000 gas=$3 (n=1046)
+      loss >= 90% (rug-like)     trades=  117 (11.2%)  PnL=   -11330$  share of total profit=-7%
+      loss 50-90%                trades=  228 (21.8%)  PnL=   -16318$  share of total profit=-9%
+      loss 0-50%                 trades=  226 (21.6%)  PnL=    -5552$  share of total profit=-3%
+      gain 0-50%                 trades=  158 (15.1%)  PnL=    +3610$  share of total profit=+2%
+      gain 50-100%               trades=   73 ( 7.0%)  PnL=    +5456$  share of total profit=+3%
+      gain 100-300%              trades=  138 (13.2%)  PnL=   +24561$  share of total profit=+14%
+      gain 300-1000%             trades=   69 ( 6.6%)  PnL=   +34375$  share of total profit=+20%
+      gain > 1000%               trades=   37 ( 3.5%)  PnL=  +138969$  share of total profit=+80%
+    event+12s exit=[hold 4h] size=$100 minliq=$5000 gas=$3 (n=1046)
+      loss >= 90% (rug-like)     trades=  314 (30.0%)  PnL=   -30443$  share of total profit=-10%
+      loss 50-90%                trades=  304 (29.1%)  PnL=   -22910$  share of total profit=-8%
+      loss 0-50%                 trades=  130 (12.4%)  PnL=    -3496$  share of total profit=-1%
+      gain 0-50%                 trades=   71 ( 6.8%)  PnL=    +1639$  share of total profit=+1%
+      gain 50-100%               trades=   48 ( 4.6%)  PnL=    +3471$  share of total profit=+1%
+      gain 100-300%              trades=   64 ( 6.1%)  PnL=   +11591$  share of total profit=+4%
+      gain 300-1000%             trades=   61 ( 5.8%)  PnL=   +32927$  share of total profit=+11%
+      gain > 1000%               trades=   54 ( 5.2%)  PnL=  +306715$  share of total profit=+102%
+    event+12s exit=[hold 30m] size=$100 minliq=$20000 gas=$3 (n=95)
+      loss >= 90% (rug-like)     trades=    4 ( 4.2%)  PnL=     -373$  share of total profit=-1%
+      loss 50-90%                trades=    4 ( 4.2%)  PnL=     -281$  share of total profit=-1%
+      loss 0-50%                 trades=   23 (24.2%)  PnL=     -518$  share of total profit=-1%
+      gain 0-50%                 trades=   11 (11.6%)  PnL=     +256$  share of total profit=+1%
+      gain 50-100%               trades=    8 ( 8.4%)  PnL=     +536$  share of total profit=+1%
+      gain 100-300%              trades=   19 (20.0%)  PnL=    +3292$  share of total profit=+7%
+      gain 300-1000%             trades=   11 (11.6%)  PnL=    +6028$  share of total profit=+12%
+      gain > 1000%               trades=   15 (15.8%)  PnL=   +40610$  share of total profit=+82%
+    event+12s exit=[hold 4h] size=$100 minliq=$20000 gas=$3 (n=95)
+      loss >= 90% (rug-like)     trades=    5 ( 5.3%)  PnL=     -483$  share of total profit=-0%
+      loss 50-90%                trades=   12 (12.6%)  PnL=     -886$  share of total profit=-1%
+      loss 0-50%                 trades=   13 (13.7%)  PnL=     -358$  share of total profit=-0%
+      gain 0-50%                 trades=    8 ( 8.4%)  PnL=     +188$  share of total profit=+0%
+      gain 50-100%               trades=    8 ( 8.4%)  PnL=     +573$  share of total profit=+1%
+      gain 100-300%              trades=   10 (10.5%)  PnL=    +1861$  share of total profit=+2%
+      gain 300-1000%             trades=   18 (18.9%)  PnL=   +10423$  share of total profit=+10%
+      gain > 1000%               trades=   21 (22.1%)  PnL=   +94990$  share of total profit=+89%
+
+6) CAPACITY BY POOL LIQUIDITY BAND (liquidity at the alert; max size = entry price impact <= 1% / 2%):
+   band $5000-10000: tokens=749 median_liquidity=$7017 | median max size for 1% impact=$35, 2% impact=$72
+      event 12s [hold 30m] size=$10 gas=$0.5: n=748 win=38% median=-28% trimmed=+15% robustPnL=+1129$ rug=16%
+      event 12s [hold 30m] size=$10 gas=$3: n=748 win=24% median=-78% trimmed=-31% robustPnL=-2305$ rug=45%
+      event 12s [hold 30m] size=$100 gas=$0.5: n=748 win=40% median=-23% trimmed=+17% robustPnL=+12480$ rug=10%
+      event 12s [hold 30m] size=$100 gas=$3: n=748 win=38% median=-28% trimmed=+12% robustPnL=+8782$ rug=14%
+      event 12s [hold 30m] size=$500 gas=$0.5: n=748 win=33% median=-36% trimmed=-6% robustPnL=-23353$ rug=11%
+      event 12s [hold 30m] size=$500 gas=$3: n=748 win=32% median=-37% trimmed=-7% robustPnL=-27053$ rug=12%
+      event 12s [hold 4h] size=$10 gas=$0.5: n=748 win=19% median=-83% trimmed=-35% robustPnL=-2620$ rug=42%
+      event 12s [hold 4h] size=$10 gas=$3: n=748 win=13% median=-130% trimmed=-77% robustPnL=-5666$ rug=72%
+      event 12s [hold 4h] size=$100 gas=$0.5: n=748 win=20% median=-75% trimmed=-31% robustPnL=-22743$ rug=24%
+      event 12s [hold 4h] size=$100 gas=$3: n=748 win=19% median=-80% trimmed=-36% robustPnL=-26433$ rug=37%
+      event 12s [hold 4h] size=$500 gas=$0.5: n=748 win=17% median=-78% trimmed=-44% robustPnL=-162066$ rug=26%
+      event 12s [hold 4h] size=$500 gas=$3: n=748 win=16% median=-79% trimmed=-45% robustPnL=-165766$ rug=30%
+      post 60s [hold 1h] size=$10 gas=$0.5: n=748 win=29% median=-55% trimmed=-14% robustPnL=-1028$ rug=29%
+      post 60s [hold 1h] size=$10 gas=$3: n=748 win=17% median=-105% trimmed=-58% robustPnL=-4281$ rug=56%
+      post 60s [hold 1h] size=$100 gas=$0.5: n=748 win=30% median=-48% trimmed=-10% robustPnL=-7516$ rug=16%
+      post 60s [hold 1h] size=$100 gas=$3: n=748 win=28% median=-53% trimmed=-15% robustPnL=-11213$ rug=26%
+      post 60s [hold 1h] size=$500 gas=$0.5: n=748 win=23% median=-56% trimmed=-27% robustPnL=-99019$ rug=18%
+      post 60s [hold 1h] size=$500 gas=$3: n=748 win=23% median=-57% trimmed=-28% robustPnL=-102719$ rug=20%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$10 gas=$0.5: n=748 win=42% median=-12% trimmed=+26% robustPnL=+1933$ rug=1%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$10 gas=$3: n=748 win=24% median=-62% trimmed=-24% robustPnL=-1758$ rug=26%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$100 gas=$0.5: n=748 win=44% median=-8% trimmed=+27% robustPnL=+20285$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$100 gas=$3: n=748 win=41% median=-13% trimmed=+22% robustPnL=+16585$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$500 gas=$0.5: n=748 win=33% median=-24% trimmed=+3% robustPnL=+10224$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$500 gas=$3: n=748 win=32% median=-25% trimmed=+2% robustPnL=+6524$ rug=0%
+   band $10000-20000: tokens=203 median_liquidity=$12863 | median max size for 1% impact=$65, 2% impact=$131
+      event 12s [hold 30m] size=$10 gas=$0.5: n=203 win=62% median=+32% trimmed=+179% robustPnL=+3583$ rug=5%
+      event 12s [hold 30m] size=$10 gas=$3: n=203 win=47% median=-18% trimmed=+130% robustPnL=+2607$ rug=21%
+      event 12s [hold 30m] size=$100 gas=$0.5: n=203 win=65% median=+39% trimmed=+174% robustPnL=+34774$ rug=3%
+      event 12s [hold 30m] size=$100 gas=$3: n=203 win=63% median=+34% trimmed=+169% robustPnL=+33774$ rug=3%
+      event 12s [hold 30m] size=$500 gas=$0.5: n=203 win=58% median=+27% trimmed=+127% robustPnL=+127094$ rug=3%
+      event 12s [hold 30m] size=$500 gas=$3: n=203 win=57% median=+26% trimmed=+126% robustPnL=+126094$ rug=3%
+      event 12s [hold 4h] size=$10 gas=$0.5: n=203 win=46% median=-11% trimmed=+422% robustPnL=+8446$ rug=19%
+      event 12s [hold 4h] size=$10 gas=$3: n=203 win=38% median=-61% trimmed=+376% robustPnL=+7528$ rug=44%
+      event 12s [hold 4h] size=$100 gas=$0.5: n=203 win=48% median=-6% trimmed=+385% robustPnL=+77051$ rug=10%
+      event 12s [hold 4h] size=$100 gas=$3: n=203 win=46% median=-11% trimmed=+380% robustPnL=+76054$ rug=16%
+      event 12s [hold 4h] size=$500 gas=$0.5: n=203 win=45% median=-16% trimmed=+259% robustPnL=+259199$ rug=10%
+      event 12s [hold 4h] size=$500 gas=$3: n=203 win=45% median=-17% trimmed=+258% robustPnL=+258199$ rug=11%
+      post 60s [hold 1h] size=$10 gas=$0.5: n=203 win=54% median=+6% trimmed=+158% robustPnL=+3160$ rug=11%
+      post 60s [hold 1h] size=$10 gas=$3: n=203 win=36% median=-44% trimmed=+110% robustPnL=+2205$ rug=31%
+      post 60s [hold 1h] size=$100 gas=$0.5: n=203 win=56% median=+11% trimmed=+153% robustPnL=+30616$ rug=5%
+      post 60s [hold 1h] size=$100 gas=$3: n=203 win=55% median=+6% trimmed=+148% robustPnL=+29616$ rug=8%
+      post 60s [hold 1h] size=$500 gas=$0.5: n=203 win=50% median=-1% trimmed=+109% robustPnL=+109105$ rug=6%
+      post 60s [hold 1h] size=$500 gas=$3: n=203 win=49% median=-2% trimmed=+108% robustPnL=+108105$ rug=6%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$10 gas=$0.5: n=203 win=49% median=-3% trimmed=+102% robustPnL=+2035$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$10 gas=$3: n=203 win=30% median=-53% trimmed=+52% robustPnL=+1037$ rug=18%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$100 gas=$0.5: n=203 win=52% median=+3% trimmed=+101% robustPnL=+20216$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$100 gas=$3: n=203 win=49% median=-2% trimmed=+96% robustPnL=+19216$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$500 gas=$0.5: n=203 win=46% median=-7% trimmed=+69% robustPnL=+69302$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$500 gas=$3: n=203 win=46% median=-8% trimmed=+68% robustPnL=+68302$ rug=0%
+   band $20000-50000: tokens=65 median_liquidity=$28513 | median max size for 1% impact=$144, 2% impact=$291
+      event 12s [hold 30m] size=$10 gas=$0.5: n=65 win=62% median=+53% trimmed=+371% robustPnL=+2374$ rug=2%
+      event 12s [hold 30m] size=$10 gas=$3: n=65 win=52% median=+3% trimmed=+321% robustPnL=+2055$ rug=14%
+      event 12s [hold 30m] size=$100 gas=$0.5: n=65 win=65% median=+61% trimmed=+363% robustPnL=+23260$ rug=0%
+      event 12s [hold 30m] size=$100 gas=$3: n=65 win=63% median=+56% trimmed=+358% robustPnL=+22940$ rug=2%
+      event 12s [hold 30m] size=$500 gas=$0.5: n=65 win=63% median=+52% trimmed=+306% robustPnL=+97941$ rug=0%
+      event 12s [hold 30m] size=$500 gas=$3: n=65 win=62% median=+51% trimmed=+305% robustPnL=+97621$ rug=0%
+      event 12s [hold 4h] size=$10 gas=$0.5: n=65 win=63% median=+70% trimmed=+804% robustPnL=+5148$ rug=6%
+      event 12s [hold 4h] size=$10 gas=$3: n=65 win=55% median=+20% trimmed=+756% robustPnL=+4839$ rug=28%
+      event 12s [hold 4h] size=$100 gas=$0.5: n=65 win=65% median=+78% trimmed=+779% robustPnL=+49876$ rug=5%
+      event 12s [hold 4h] size=$100 gas=$3: n=65 win=65% median=+73% trimmed=+774% robustPnL=+49556$ rug=5%
+      event 12s [hold 4h] size=$500 gas=$0.5: n=65 win=65% median=+72% trimmed=+658% robustPnL=+210484$ rug=5%
+      event 12s [hold 4h] size=$500 gas=$3: n=65 win=65% median=+71% trimmed=+657% robustPnL=+210164$ rug=5%
+      post 60s [hold 1h] size=$10 gas=$0.5: n=65 win=62% median=+49% trimmed=+254% robustPnL=+1623$ rug=3%
+      post 60s [hold 1h] size=$10 gas=$3: n=65 win=49% median=-1% trimmed=+204% robustPnL=+1307$ rug=15%
+      post 60s [hold 1h] size=$100 gas=$0.5: n=65 win=65% median=+55% trimmed=+256% robustPnL=+16384$ rug=2%
+      post 60s [hold 1h] size=$100 gas=$3: n=65 win=63% median=+50% trimmed=+251% robustPnL=+16064$ rug=3%
+      post 60s [hold 1h] size=$500 gas=$0.5: n=65 win=65% median=+44% trimmed=+230% robustPnL=+73717$ rug=2%
+      post 60s [hold 1h] size=$500 gas=$3: n=65 win=65% median=+43% trimmed=+229% robustPnL=+73397$ rug=3%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$10 gas=$0.5: n=65 win=54% median=+7% trimmed=+175% robustPnL=+1120$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$10 gas=$3: n=65 win=42% median=-43% trimmed=+125% robustPnL=+800$ rug=12%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$100 gas=$0.5: n=65 win=57% median=+15% trimmed=+178% robustPnL=+11360$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$100 gas=$3: n=65 win=55% median=+10% trimmed=+173% robustPnL=+11040$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$500 gas=$0.5: n=65 win=55% median=+11% trimmed=+154% robustPnL=+49125$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$500 gas=$3: n=65 win=55% median=+10% trimmed=+153% robustPnL=+48805$ rug=0%
+   band $50000-inf: tokens=30 median_liquidity=$76447 | median max size for 1% impact=$386, 2% impact=$780
+      event 12s [hold 30m] size=$10 gas=$0.5: n=30 win=77% median=+134% trimmed=+414% robustPnL=+1201$ rug=13%
+      event 12s [hold 30m] size=$10 gas=$3: n=30 win=63% median=+84% trimmed=+366% robustPnL=+1062$ rug=13%
+      event 12s [hold 30m] size=$100 gas=$0.5: n=30 win=80% median=+142% trimmed=+418% robustPnL=+12108$ rug=3%
+      event 12s [hold 30m] size=$100 gas=$3: n=30 win=77% median=+137% trimmed=+413% robustPnL=+11963$ rug=10%
+      event 12s [hold 30m] size=$500 gas=$0.5: n=30 win=80% median=+138% trimmed=+396% robustPnL=+57401$ rug=3%
+      event 12s [hold 30m] size=$500 gas=$3: n=30 win=80% median=+137% trimmed=+395% robustPnL=+57256$ rug=3%
+      event 12s [hold 4h] size=$10 gas=$0.5: n=30 win=77% median=+350% trimmed=+1141% robustPnL=+3309$ rug=7%
+      event 12s [hold 4h] size=$10 gas=$3: n=30 win=70% median=+300% trimmed=+1092% robustPnL=+3167$ rug=13%
+      event 12s [hold 4h] size=$100 gas=$0.5: n=30 win=77% median=+357% trimmed=+1131% robustPnL=+32790$ rug=0%
+      event 12s [hold 4h] size=$100 gas=$3: n=30 win=77% median=+352% trimmed=+1126% robustPnL=+32645$ rug=7%
+      event 12s [hold 4h] size=$500 gas=$0.5: n=30 win=77% median=+347% trimmed=+1056% robustPnL=+153089$ rug=0%
+      event 12s [hold 4h] size=$500 gas=$3: n=30 win=77% median=+346% trimmed=+1055% robustPnL=+152944$ rug=0%
+      post 60s [hold 1h] size=$10 gas=$0.5: n=30 win=63% median=+115% trimmed=+284% robustPnL=+824$ rug=10%
+      post 60s [hold 1h] size=$10 gas=$3: n=30 win=60% median=+65% trimmed=+236% robustPnL=+684$ rug=20%
+      post 60s [hold 1h] size=$100 gas=$0.5: n=30 win=70% median=+124% trimmed=+291% robustPnL=+8426$ rug=0%
+      post 60s [hold 1h] size=$100 gas=$3: n=30 win=67% median=+119% trimmed=+286% robustPnL=+8281$ rug=7%
+      post 60s [hold 1h] size=$500 gas=$0.5: n=30 win=70% median=+125% trimmed=+280% robustPnL=+40654$ rug=0%
+      post 60s [hold 1h] size=$500 gas=$3: n=30 win=67% median=+124% trimmed=+279% robustPnL=+40509$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$10 gas=$0.5: n=30 win=60% median=+82% trimmed=+150% robustPnL=+435$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$10 gas=$3: n=30 win=57% median=+32% trimmed=+100% robustPnL=+290$ rug=17%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$100 gas=$0.5: n=30 win=70% median=+90% trimmed=+157% robustPnL=+4561$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$100 gas=$3: n=30 win=63% median=+85% trimmed=+152% robustPnL=+4416$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$500 gas=$0.5: n=30 win=70% median=+84% trimmed=+150% robustPnL=+21775$ rug=0%
+      event 12s [TRAIL(after +0%) 30% below peak, initial SL none] size=$500 gas=$3: n=30 win=67% median=+83% trimmed=+149% robustPnL=+21630$ rug=0%
 
 END OF REPORT
