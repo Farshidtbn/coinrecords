@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""
+gt_collect.py  v1  (stdlib only; free GeckoTerminal public API, no key)
+
+Forward data collector for MANY networks (Ethereum, Base, Arbitrum, BSC, Polygon, Optimism, Avalanche, Solana ...).
+Each run:
+  A) polls the newest pools of every network, and records every NEW pool whose liquidity is >= MIN_LIQ_A
+     (liquidity, FDV, price, DEX, unique buyers/sellers of the first minutes/hour),
+  B) for pools older than 25 h that were recorded with liquidity >= MIN_LIQ_B: downloads the first 24 h of
+     1-minute candles + a fresh snapshot (liquidity now, unique buyers/sellers in 24 h) -> shows survivors, rugs.
+Budgeted by API calls (free limit ~30 calls/minute; we pace ~27/min). Resumable. Writes plain text.
+
+  python3 gt_collect.py --max-calls 120
+  python3 gt_collect.py --selftest
+
+Files (| separated) in data/gt/:
+  pools.txt       P|net|addr|created_iso|created_ts|discovered_ts|liq|fdv|price|dex|base|quote|
+                    m5_buys|m5_sells|m5_buyers|m5_sellers|h1_buys|h1_sells|h1_buyers|h1_sellers|vol_h1
+                  D|net|addr|done_ts|n_candles|liq_now|fdv_now|h24_buys|h24_sells|h24_buyers|h24_sellers|vol_h24
+                  X|net|addr|reason                    (could not be completed, not retried)
+  candles_YYYYMM.txt   C|net|addr|ts|open|high|low|close|volume_usd   (only minutes with volume)
+"""
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+
+BASE = "https://api.geckoterminal.com/api/v2"
+NETS = ["eth", "base", "arbitrum", "bsc", "polygon_pos", "optimism", "avax", "solana"]
+OUT = "data/gt"
+UA = "Mozilla/5.0 (research data collector)"
+PACE = 2.2
+MIN_LIQ_A = 3000.0
+MIN_LIQ_B = 8000.0
+CALLS = [0]
+
+
+def api(path, params=None, tries=5):
+    url = BASE + path + ("?" + urllib.parse.urlencode(params) if params else "")
+    for i in range(tries):
+        time.sleep(PACE)
+        CALLS[0] += 1
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                return json.loads(r.read().decode())
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            time.sleep(8 * (i + 1) if e.code == 429 else 3 * (i + 1))
+        except Exception:
+            time.sleep(3 * (i + 1))
+    return None
+
+
+def f(x, default=0.0):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return default
+
+
+def iso_ts(s):
+    try:
+        return int(datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp())
+    except (ValueError, AttributeError):
+        return 0
+
+
+def tx(att, win):
+    t = ((att.get("transactions") or {}).get(win)) or {}
+    return t.get("buys", 0), t.get("sells", 0), t.get("buyers", 0), t.get("sellers", 0)
+
+
+def parse_pool(item):
+    """Normalize one GeckoTerminal pool object (JSON:API style)."""
+    att = item.get("attributes") or {}
+    pid = item.get("id", "")
+    net, _, addr = pid.partition("_")
+    addr = (att.get("address") or addr).lower()
+    rel = item.get("relationships") or {}
+    g = lambda k: (((rel.get(k) or {}).get("data")) or {}).get("id", "")
+    vol = att.get("volume_usd") or {}
+    return {"net": net, "addr": addr, "created": att.get("pool_created_at", ""),
+            "created_ts": iso_ts(att.get("pool_created_at", "")), "liq": f(att.get("reserve_in_usd")),
+            "fdv": f(att.get("fdv_usd")), "price": att.get("base_token_price_usd") or "",
+            "dex": g("dex"), "base": g("base_token"), "quote": g("quote_token"),
+            "m5": tx(att, "m5"), "h1": tx(att, "h1"), "h24": tx(att, "h24"),
+            "vol_h1": f(vol.get("h1")), "vol_h24": f(vol.get("h24"))}
+
+
+def parse_ohlcv(js):
+    lst = (((js or {}).get("data") or {}).get("attributes") or {}).get("ohlcv_list") or []
+    out = []
+    for r in lst:
+        if len(r) >= 6:
+            out.append((int(r[0]), float(r[1]), float(r[2]), float(r[3]), float(r[4]), float(r[5])))
+    return out
+
+
+def load_state():
+    seen, done = set(), set()
+    pending = {}
+    p = os.path.join(OUT, "pools.txt")
+    if os.path.exists(p):
+        with open(p, encoding="utf-8") as fh:
+            for ln in fh:
+                c = ln.rstrip("\n").split("|")
+                if ln[:2] == "P|" and len(c) >= 8:
+                    key = (c[1], c[2])
+                    seen.add(key)
+                    pending[key] = (int(c[4] or 0), float(c[6] or 0))
+                elif ln[:2] in ("D|", "X|"):
+                    done.add((c[1], c[2]))
+    return seen, done, pending
+
+
+def candles_file():
+    return os.path.join(OUT, "candles_%s.txt" % datetime.now(timezone.utc).strftime("%Y%m"))
+
+
+def stage_a(nets, pages, seen, out):
+    new = 0
+    for net in nets:
+        for page in range(1, pages + 1):
+            js = api("/networks/%s/new_pools" % net, {"page": page})
+            data = (js or {}).get("data") or []
+            if not data:
+                break
+            for it in data:
+                p = parse_pool(it)
+                key = (net, p["addr"])
+                if key in seen or not p["addr"] or p["liq"] < MIN_LIQ_A:
+                    continue
+                seen.add(key)
+                m5, h1 = p["m5"], p["h1"]
+                out.write("|".join(["P", net, p["addr"], p["created"], str(p["created_ts"]),
+                                    str(int(time.time())), "%.0f" % p["liq"], "%.0f" % p["fdv"], str(p["price"]),
+                                    p["dex"], p["base"], p["quote"],
+                                    *[str(x) for x in m5], *[str(x) for x in h1], "%.0f" % p["vol_h1"]]) + "\n")
+                new += 1
+            out.flush()
+    return new
+
+
+def stage_b(budget_calls, done, pending, out):
+    now = int(time.time())
+    due = [(liq, key, cts) for key, (cts, liq) in pending.items()
+           if key not in done and cts and now - cts >= 25 * 3600 and now - cts <= 20 * 86400 and liq >= MIN_LIQ_B]
+    due.sort(reverse=True)
+    n = 0
+    cf = None
+    for liq, (net, addr), cts in due:
+        if CALLS[0] >= budget_calls:
+            break
+        candles, before = [], cts + 86400
+        for _ in range(3):
+            js = api("/networks/%s/pools/%s/ohlcv/minute" % (net, addr),
+                     {"aggregate": 1, "before_timestamp": before, "limit": 1000, "currency": "usd"})
+            part = parse_ohlcv(js)
+            if not part:
+                break
+            candles += part
+            oldest = min(x[0] for x in part)
+            if oldest <= cts:
+                break
+            before = oldest
+        snap = api("/networks/%s/pools/%s" % (net, addr))
+        sp = parse_pool((snap or {}).get("data") or {}) if snap else None
+        keep = sorted(set(x for x in candles if cts - 60 <= x[0] <= cts + 86400 and x[5] > 0))
+        if not keep and not sp:
+            out.write("X|%s|%s|no_data\n" % (net, addr))
+            done.add((net, addr))
+            out.flush()
+            continue
+        if cf is None:
+            cf = open(candles_file(), "a", encoding="utf-8")
+        for ts, o, h, l, c, v in keep:
+            cf.write("C|%s|%s|%d|%.10g|%.10g|%.10g|%.10g|%.2f\n" % (net, addr, ts, o, h, l, c, v))
+        cf.flush()
+        h24 = sp["h24"] if sp else (0, 0, 0, 0)
+        out.write("|".join(["D", net, addr, str(now), str(len(keep)), "%.0f" % (sp["liq"] if sp else -1),
+                            "%.0f" % (sp["fdv"] if sp else -1), *[str(x) for x in h24],
+                            "%.0f" % (sp["vol_h24"] if sp else 0)]) + "\n")
+        out.flush()
+        done.add((net, addr))
+        n += 1
+    if cf:
+        cf.close()
+    return n, len(due)
+
+
+def arg(name, default):
+    if name in sys.argv:
+        try:
+            return type(default)(sys.argv[sys.argv.index(name) + 1])
+        except (ValueError, IndexError):
+            pass
+    return default
+
+
+def selftest():
+    item = {"id": "eth_0xABCDEF0000000000000000000000000000000001", "type": "pool",
+            "attributes": {"address": "0xABCDEF0000000000000000000000000000000001", "name": "X / WETH",
+                           "pool_created_at": "2026-05-27T15:05:59Z", "fdv_usd": "46060.39",
+                           "base_token_price_usd": "0.00012", "reserve_in_usd": "14348.47",
+                           "transactions": {"m5": {"buys": 5, "sells": 1, "buyers": 5, "sellers": 1},
+                                            "h1": {"buys": 9, "sells": 3, "buyers": 7, "sellers": 3},
+                                            "h24": {"buys": 33, "sells": 21, "buyers": 20, "sellers": 15}},
+                           "volume_usd": {"h1": "3191.9", "h24": "9000"}},
+            "relationships": {"dex": {"data": {"id": "uniswap_v2"}}, "base_token": {"data": {"id": "eth_0xaa"}},
+                              "quote_token": {"data": {"id": "eth_0xbb"}}}}
+    p = parse_pool(item)
+    assert p["net"] == "eth" and p["addr"] == "0xabcdef0000000000000000000000000000000001"
+    assert abs(p["liq"] - 14348.47) < 1e-6 and p["m5"] == (5, 1, 5, 1) and p["h24"] == (33, 21, 20, 15)
+    assert p["created_ts"] == 1779894359 or p["created_ts"] > 1e9
+    js = {"data": {"attributes": {"ohlcv_list": [[200, 1, 2, 0.5, 1.5, 10], [140, 1, 1, 1, 1, 0]]}}}
+    assert parse_ohlcv(js) == [(200, 1.0, 2.0, 0.5, 1.5, 10.0), (140, 1.0, 1.0, 1.0, 1.0, 0.0)]
+    assert iso_ts("bad") == 0
+    print("selftest OK")
+
+
+def main():
+    if "--selftest" in sys.argv:
+        selftest()
+        return
+    max_calls = arg("--max-calls", 120)
+    pages = arg("--pages", 5)
+    nets = arg("--networks", ",").split(",") if "--networks" in sys.argv else NETS
+    os.makedirs(OUT, exist_ok=True)
+    seen, done, pending = load_state()
+    with open(os.path.join(OUT, "pools.txt"), "a", encoding="utf-8") as out:
+        if os.path.getsize(os.path.join(OUT, "pools.txt")) == 0:
+            out.write("# P|net|addr|created|created_ts|discovered_ts|liq|fdv|price|dex|base|quote|m5 b,s,buyers,sellers|h1 b,s,buyers,sellers|vol_h1\n")
+        # validate network ids once (1 call)
+        js = api("/networks", {"page": 1})
+        ids = set((x.get("id") for x in ((js or {}).get("data") or [])))
+        if ids:
+            bad = [n for n in nets if n not in ids]
+            if bad:
+                print("networks not found on page 1 of /networks (may be on a later page):", bad)
+        a = stage_a(nets, pages, seen, out)
+        # reload pending with the new pools
+        _, done2, pending2 = load_state()
+        done |= done2
+        b, due = stage_b(max_calls, done, pending2, out)
+    text = "GT COLLECT v1 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d" % (a, b, due, CALLS[0])
+    print(text)
+    summ = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summ:
+        with open(summ, "a", encoding="utf-8") as sf:
+            sf.write("```\n" + text + "\n```\n")
+
+
+if __name__ == "__main__":
+    main()
