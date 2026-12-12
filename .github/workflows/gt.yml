@@ -1,0 +1,29 @@
+name: gt-collect
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: gt-collect
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect new pools on many networks
+        run: |
+          mkdir -p data/gt
+          python3 gt_collect.py --max-calls 130 --pages 5
+      - name: Save data in repo
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/gt/ || true
+          git commit -m "gt data" || echo "nothing to commit"
+          git pull --rebase || true
+          git push || echo "nothing to push"
