@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-gt_collect.py  v1  (stdlib only; free GeckoTerminal public API, no key)
+gt_collect.py  v1.1  (stdlib only; free GeckoTerminal public API, no key)
 
 Forward data collector for MANY networks (Ethereum, Base, Arbitrum, BSC, Polygon, Optimism, Avalanche, Solana ...).
 Each run:
@@ -11,7 +11,14 @@ Each run:
 Budgeted by API calls (free limit ~30 calls/minute; we pace ~27/min). Resumable. Writes plain text.
 
   python3 gt_collect.py --max-calls 120
+  python3 gt_collect.py --stage-a-only --pages 3 --alerts     # every 5 min: discovery + Telegram alerts
+  python3 gt_collect.py --stage-b-only --max-calls 120        # hourly: 24h candles + survivors snapshot
   python3 gt_collect.py --selftest
+
+Telegram (optional, env secrets): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (signal channel),
+TELEGRAM_FEED_CHAT_ID (optional extra channel that receives EVERY new pool >= MIN_LIQ_A, like the old feed).
+Signal tiers by liquidity at discovery: A >= 20k, B >= 10k, C >= 5k (information only, weak edge).
+A pool is alerted only if it was created <= 30 min ago. Safety check (GoPlus, best effort, EVM only) is appended.
 
 Files (| separated) in data/gt/:
   pools.txt       P|net|addr|created_iso|created_ts|discovered_ts|liq|fdv|price|dex|base|quote|
@@ -102,6 +109,57 @@ def parse_ohlcv(js):
     return out
 
 
+CHAIN_IDS = {"eth": "1", "base": "8453", "arbitrum": "42161", "bsc": "56", "polygon_pos": "137",
+             "optimism": "10", "avax": "43114"}
+
+
+def tg_send(chat, text):
+    tok = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+    if not tok or not chat:
+        return False
+    try:
+        data = urllib.parse.urlencode({"chat_id": chat, "text": text, "disable_web_page_preview": "true"}).encode()
+        urllib.request.urlopen(urllib.request.Request("https://api.telegram.org/bot%s/sendMessage" % tok, data=data), timeout=30)
+        return True
+    except Exception:
+        return False
+
+
+def goplus(net, token):
+    """Best-effort safety summary; never raises."""
+    cid = CHAIN_IDS.get(net)
+    if not cid or not token:
+        return ""
+    try:
+        url = "https://api.gopluslabs.io/api/v1/token_security/%s?contract_addresses=%s" % (cid, token)
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=25) as r:
+            res = (json.loads(r.read().decode()).get("result") or {}).get(token.lower()) or {}
+        if not res:
+            return "safety: no data"
+        flag = lambda k: "YES" if str(res.get(k, "0")) == "1" else "no"
+        return ("safety: honeypot=%s cannot_sell_all=%s whitelist=%s blacklist=%s hidden_owner=%s mintable=%s "
+                "buy_tax=%s sell_tax=%s holders=%s open_source=%s") % (
+            flag("is_honeypot"), flag("cannot_sell_all"), flag("is_whitelisted"), flag("is_blacklisted"),
+            flag("hidden_owner"), flag("is_mintable"), res.get("buy_tax", "?"), res.get("sell_tax", "?"),
+            res.get("holder_count", "?"), flag("is_open_source"))
+    except Exception:
+        return "safety: check failed"
+
+
+def tier(liq):
+    return "A" if liq >= 20000 else "B" if liq >= 10000 else "C" if liq >= 5000 else ""
+
+
+def alert_text(p, net, safety):
+    t = tier(p["liq"])
+    return ("[%s] new pool on %s | liquidity $%.0f | FDV $%.0f | dex %s\n"
+            "pool %s\nbuyers/sellers (5m): %s/%s  (1h): %s/%s\n"
+            "https://www.geckoterminal.com/%s/pools/%s\n%s\n"
+            "Plan: enter within minutes, exit with 50%% trailing stop or ~4h. Not financial advice.") % (
+        t or "feed", net, p["liq"], p["fdv"], p["dex"], p["addr"], p["m5"][2], p["m5"][3], p["h1"][2], p["h1"][3],
+        net, p["addr"], safety)
+
+
 def load_state():
     seen, done = set(), set()
     pending = {}
@@ -123,8 +181,11 @@ def candles_file():
     return os.path.join(OUT, "candles_%s.txt" % datetime.now(timezone.utc).strftime("%Y%m"))
 
 
-def stage_a(nets, pages, seen, out):
+def stage_a(nets, pages, seen, out, alerts=False):
     new = 0
+    chat = os.environ.get("TELEGRAM_CHAT_ID", "")
+    feed = os.environ.get("TELEGRAM_FEED_CHAT_ID", "")
+    sent = 0
     for net in nets:
         for page in range(1, pages + 1):
             js = api("/networks/%s/new_pools" % net, {"page": page})
@@ -143,6 +204,13 @@ def stage_a(nets, pages, seen, out):
                                     p["dex"], p["base"], p["quote"],
                                     *[str(x) for x in m5], *[str(x) for x in h1], "%.0f" % p["vol_h1"]]) + "\n")
                 new += 1
+                if alerts:
+                    fresh = p["created_ts"] and time.time() - p["created_ts"] <= 1800
+                    if feed:
+                        tg_send(feed, "new pool %s $%.0f %s" % (net, p["liq"], p["addr"]))
+                    if chat and fresh and tier(p["liq"]):
+                        tok = p["base"].partition("_")[2]
+                        sent += tg_send(chat, alert_text(p, net, goplus(net, tok)))
             out.flush()
     return new
 
@@ -221,6 +289,8 @@ def selftest():
     js = {"data": {"attributes": {"ohlcv_list": [[200, 1, 2, 0.5, 1.5, 10], [140, 1, 1, 1, 1, 0]]}}}
     assert parse_ohlcv(js) == [(200, 1.0, 2.0, 0.5, 1.5, 10.0), (140, 1.0, 1.0, 1.0, 1.0, 0.0)]
     assert iso_ts("bad") == 0
+    assert tier(25000) == "A" and tier(12000) == "B" and tier(6000) == "C" and tier(4000) == ""
+    assert "[B]" in alert_text(p, "eth", "safety: ok") and "geckoterminal.com/eth/pools/0xabc" in alert_text(p, "eth", "")
     print("selftest OK")
 
 
@@ -243,11 +313,13 @@ def main():
             bad = [n for n in nets if n not in ids]
             if bad:
                 print("networks not found on page 1 of /networks (may be on a later page):", bad)
-        a = stage_a(nets, pages, seen, out)
-        # reload pending with the new pools
-        _, done2, pending2 = load_state()
-        done |= done2
-        b, due = stage_b(max_calls, done, pending2, out)
+        a = b = due = 0
+        if "--stage-b-only" not in sys.argv:
+            a = stage_a(nets, pages, seen, out, alerts="--alerts" in sys.argv)
+        if "--stage-a-only" not in sys.argv:
+            _, done2, pending2 = load_state()
+            done |= done2
+            b, due = stage_b(max_calls, done, pending2, out)
     text = "GT COLLECT v1 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d" % (a, b, due, CALLS[0])
     print(text)
     summ = os.environ.get("GITHUB_STEP_SUMMARY")
