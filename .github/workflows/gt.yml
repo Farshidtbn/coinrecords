@@ -1,29 +1,29 @@
 name: gt-collect
 on:
   schedule:
-    - cron: "11,41 * * * *"
+    - cron: "23 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: gt-collect
+  group: gt
   cancel-in-progress: false
 jobs:
-  collect:
+  candles:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Collect new pools on many networks
+      - name: 24h candles and survivor snapshots for older pools
         run: |
           mkdir -p data/gt
-          python3 gt_collect.py --max-calls 130 --pages 5
+          python3 gt_collect.py --stage-b-only --max-calls 130
       - name: Save data in repo
         if: always()
         run: |
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
           git add data/gt/ || true
-          git commit -m "gt data" || echo "nothing to commit"
+          git commit -m "gt candles" || echo "nothing to commit"
           git pull --rebase || true
           git push || echo "nothing to push"
