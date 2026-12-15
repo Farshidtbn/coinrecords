@@ -21,7 +21,7 @@ jobs:
           TELEGRAM_FEED_CHAT_ID: ${{ secrets.TELEGRAM_FEED_CHAT_ID }}
         run: |
           mkdir -p data/gt
-          python3 gt_collect.py --stage-a-only --pages 3 --alerts
+          python3 gt_collect.py --stage-a-only --pages 8 --alerts
       - name: Save data in repo
         if: always()
         run: |
