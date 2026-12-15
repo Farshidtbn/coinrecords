@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-gt_collect.py  v1.1  (stdlib only; free GeckoTerminal public API, no key)
+gt_collect.py  v1.2  (stdlib only; free GeckoTerminal public API, no key)
 
 Forward data collector for MANY networks (Ethereum, Base, Arbitrum, BSC, Polygon, Optimism, Avalanche, Solana ...).
 Each run:
@@ -19,6 +19,11 @@ Telegram (optional, env secrets): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (signal c
 TELEGRAM_FEED_CHAT_ID (optional extra channel that receives EVERY new pool >= MIN_LIQ_A, like the old feed).
 Signal tiers by liquidity at discovery: A >= 20k, B >= 10k, C >= 5k (information only, weak edge).
 A pool is alerted only if it was created <= 30 min ago. Safety check (GoPlus, best effort, EVM only) is appended.
+Alerts go ONLY for networks in ALERT_NETS (default eth only: the liquidity tiers were validated on Ethereum V2 only; on
+Base/Solana launchpads "liquidity" is inflated by single-sided token value). Other networks are recorded as data and
+(optionally) sent to the feed channel. Override: --alert-nets eth,bsc,base
+Paging is adaptive: pages are read (up to --pages) until the newest pool already covered by the previous run is
+reached (cursor in data/gt/cursor.txt), so skipped/delayed GitHub runs do not lose pools.
 
 Files (| separated) in data/gt/:
   pools.txt       P|net|addr|created_iso|created_ts|discovered_ts|liq|fdv|price|dex|base|quote|
@@ -44,6 +49,7 @@ PACE = 2.2
 MIN_LIQ_A = 3000.0
 MIN_LIQ_B = 8000.0
 CALLS = [0]
+ALERT_NETS = ["eth"]
 
 
 def api(path, params=None, tries=5):
@@ -177,23 +183,46 @@ def load_state():
     return seen, done, pending
 
 
+def load_cursor():
+    cur = {}
+    p = os.path.join(OUT, "cursor.txt")
+    if os.path.exists(p):
+        for ln in open(p, encoding="utf-8"):
+            c = ln.strip().split("|")
+            if len(c) == 2:
+                cur[c[0]] = int(c[1])
+    return cur
+
+
+def save_cursor(cur):
+    with open(os.path.join(OUT, "cursor.txt"), "w", encoding="utf-8") as fh:
+        for k, v in sorted(cur.items()):
+            fh.write("%s|%d\n" % (k, v))
+
+
 def candles_file():
     return os.path.join(OUT, "candles_%s.txt" % datetime.now(timezone.utc).strftime("%Y%m"))
 
 
-def stage_a(nets, pages, seen, out, alerts=False):
+def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
+    alert_nets = alert_nets or ALERT_NETS
+    cursor = load_cursor()
     new = 0
     chat = os.environ.get("TELEGRAM_CHAT_ID", "")
     feed = os.environ.get("TELEGRAM_FEED_CHAT_ID", "")
     sent = 0
     for net in nets:
+        cursor_new = 0
+        last = cursor.get(net, 0)
         for page in range(1, pages + 1):
             js = api("/networks/%s/new_pools" % net, {"page": page})
             data = (js or {}).get("data") or []
             if not data:
                 break
-            for it in data:
-                p = parse_pool(it)
+            parsed = [parse_pool(it) for it in data]
+            newest = max([x["created_ts"] for x in parsed] + [0])
+            cursor_new = max(cursor_new, newest) if page > 1 else newest
+            for p in parsed:
                 key = (net, p["addr"])
                 if key in seen or not p["addr"] or p["liq"] < MIN_LIQ_A:
                     continue
@@ -208,10 +237,16 @@ def stage_a(nets, pages, seen, out, alerts=False):
                     fresh = p["created_ts"] and time.time() - p["created_ts"] <= 1800
                     if feed:
                         tg_send(feed, "new pool %s $%.0f %s" % (net, p["liq"], p["addr"]))
-                    if chat and fresh and tier(p["liq"]):
+                    if chat and fresh and tier(p["liq"]) and net in alert_nets:
                         tok = p["base"].partition("_")[2]
                         sent += tg_send(chat, alert_text(p, net, goplus(net, tok)))
             out.flush()
+            oldest = min([x["created_ts"] for x in parsed if x["created_ts"]] + [10 ** 12])
+            if last and oldest <= last:
+                break            # reached pools already covered by the previous run
+        if cursor_new:
+            cursor[net] = max(cursor_new, last)
+    save_cursor(cursor)
     return new
 
 
@@ -315,7 +350,8 @@ def main():
                 print("networks not found on page 1 of /networks (may be on a later page):", bad)
         a = b = due = 0
         if "--stage-b-only" not in sys.argv:
-            a = stage_a(nets, pages, seen, out, alerts="--alerts" in sys.argv)
+            an = arg("--alert-nets", ",".join(ALERT_NETS)).split(",")
+            a = stage_a(nets, pages, seen, out, alerts="--alerts" in sys.argv, alert_nets=an)
         if "--stage-a-only" not in sys.argv:
             _, done2, pending2 = load_state()
             done |= done2
