@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-gt_collect.py  v1.2  (stdlib only; free GeckoTerminal public API, no key)
+gt_collect.py  v1.3  (stdlib only; free GeckoTerminal public API, no key)
 
 Forward data collector for MANY networks (Ethereum, Base, Arbitrum, BSC, Polygon, Optimism, Avalanche, Solana ...).
 Each run:
@@ -17,7 +17,10 @@ Budgeted by API calls (free limit ~30 calls/minute; we pace ~27/min). Resumable.
 
 Telegram (optional, env secrets): TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (signal channel),
 TELEGRAM_FEED_CHAT_ID (optional extra channel that receives EVERY new pool >= MIN_LIQ_A, like the old feed).
-Signal tiers by liquidity at discovery: A >= 20k, B >= 10k, C >= 5k (information only, weak edge).
+Signal tiers by liquidity at discovery: S >= 50k, A >= 20k, B >= 10k, C >= 5k (information only, weak edge).
+Validated networks (ALERT_NETS, default eth) alert the MAIN channel. Other networks send EXPERIMENTAL (unvalidated)
+alerts only to the FEED channel when liquidity >= EXP_MIN_LIQ (10k); --feed-all also sends every new pool >= 3k there.
+--test-telegram sends a test message and prints Telegram's answer (to debug chat id / admin rights).
 A pool is alerted only if it was created <= 30 min ago. Safety check (GoPlus, best effort, EVM only) is appended.
 Alerts go ONLY for networks in ALERT_NETS (default eth only: the liquidity tiers were validated on Ethereum V2 only; on
 Base/Solana launchpads "liquidity" is inflated by single-sided token value). Other networks are recorded as data and
@@ -50,6 +53,8 @@ MIN_LIQ_A = 3000.0
 MIN_LIQ_B = 8000.0
 CALLS = [0]
 ALERT_NETS = ["eth"]
+EXP_MIN_LIQ = 10000.0
+TG_ERRORS = []
 
 
 def api(path, params=None, tries=5):
@@ -122,12 +127,21 @@ CHAIN_IDS = {"eth": "1", "base": "8453", "arbitrum": "42161", "bsc": "56", "poly
 def tg_send(chat, text):
     tok = os.environ.get("TELEGRAM_BOT_TOKEN", "")
     if not tok or not chat:
+        TG_ERRORS.append("missing TELEGRAM_BOT_TOKEN or chat id")
         return False
     try:
         data = urllib.parse.urlencode({"chat_id": chat, "text": text, "disable_web_page_preview": "true"}).encode()
         urllib.request.urlopen(urllib.request.Request("https://api.telegram.org/bot%s/sendMessage" % tok, data=data), timeout=30)
         return True
-    except Exception:
+    except urllib.error.HTTPError as e:
+        try:
+            body = json.loads(e.read().decode()).get("description", "")
+        except Exception:
+            body = ""
+        TG_ERRORS.append("HTTP %s %s" % (e.code, body))
+        return False
+    except Exception as e:
+        TG_ERRORS.append(type(e).__name__)
         return False
 
 
@@ -153,7 +167,7 @@ def goplus(net, token):
 
 
 def tier(liq):
-    return "A" if liq >= 20000 else "B" if liq >= 10000 else "C" if liq >= 5000 else ""
+    return "S" if liq >= 50000 else "A" if liq >= 20000 else "B" if liq >= 10000 else "C" if liq >= 5000 else ""
 
 
 def alert_text(p, net, safety):
@@ -235,11 +249,16 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
                 new += 1
                 if alerts:
                     fresh = p["created_ts"] and time.time() - p["created_ts"] <= 1800
-                    if feed:
+                    tok = p["base"].partition("_")[2]
+                    if feed and "--feed-all" in sys.argv:
                         tg_send(feed, "new pool %s $%.0f %s" % (net, p["liq"], p["addr"]))
-                    if chat and fresh and tier(p["liq"]) and net in alert_nets:
-                        tok = p["base"].partition("_")[2]
-                        sent += tg_send(chat, alert_text(p, net, goplus(net, tok)))
+                    if fresh and tier(p["liq"]):
+                        if net in alert_nets:
+                            if chat:
+                                sent += tg_send(chat, alert_text(p, net, goplus(net, tok)))
+                        elif feed and p["liq"] >= EXP_MIN_LIQ:
+                            sent += tg_send(feed, "[EXPERIMENTAL - thresholds not validated on this network]\n"
+                                            + alert_text(p, net, goplus(net, tok)))
             out.flush()
             oldest = min([x["created_ts"] for x in parsed if x["created_ts"]] + [10 ** 12])
             if last and oldest <= last:
@@ -324,7 +343,7 @@ def selftest():
     js = {"data": {"attributes": {"ohlcv_list": [[200, 1, 2, 0.5, 1.5, 10], [140, 1, 1, 1, 1, 0]]}}}
     assert parse_ohlcv(js) == [(200, 1.0, 2.0, 0.5, 1.5, 10.0), (140, 1.0, 1.0, 1.0, 1.0, 0.0)]
     assert iso_ts("bad") == 0
-    assert tier(25000) == "A" and tier(12000) == "B" and tier(6000) == "C" and tier(4000) == ""
+    assert tier(60000) == "S" and tier(25000) == "A" and tier(12000) == "B" and tier(6000) == "C" and tier(4000) == ""
     assert "[B]" in alert_text(p, "eth", "safety: ok") and "geckoterminal.com/eth/pools/0xabc" in alert_text(p, "eth", "")
     print("selftest OK")
 
@@ -332,6 +351,16 @@ def selftest():
 def main():
     if "--selftest" in sys.argv:
         selftest()
+        return
+    if "--test-telegram" in sys.argv:
+        for name in ("TELEGRAM_CHAT_ID", "TELEGRAM_FEED_CHAT_ID"):
+            chat = os.environ.get(name, "")
+            if not chat:
+                print("%s: secret is empty or missing" % name)
+                continue
+            ok = tg_send(chat, "Test message from GitHub (%s). If you see this, alerts can reach this chat." % name)
+            print("%s (value starts with %r): %s %s" % (name, chat[:5], "OK sent" if ok else "FAILED", TG_ERRORS[-1:] if not ok else ""))
+        print("Hints: for a public channel use @channelname as TELEGRAM_CHAT_ID; the bot must be an ADMIN of the channel with permission to post.")
         return
     max_calls = arg("--max-calls", 120)
     pages = arg("--pages", 5)
@@ -356,7 +385,8 @@ def main():
             _, done2, pending2 = load_state()
             done |= done2
             b, due = stage_b(max_calls, done, pending2, out)
-    text = "GT COLLECT v1 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d" % (a, b, due, CALLS[0])
+    text = "GT COLLECT v1.3 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d telegram_errors=%s" % (
+        a, b, due, CALLS[0], sorted(set(TG_ERRORS))[:3])
     print(text)
     summ = os.environ.get("GITHUB_STEP_SUMMARY")
     if summ:
