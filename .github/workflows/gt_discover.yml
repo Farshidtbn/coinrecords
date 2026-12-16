@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      test_telegram:
+        description: "true = only send a test message to Telegram and show the answer"
+        default: "false"
 permissions:
   contents: write
 concurrency:
@@ -21,7 +25,11 @@ jobs:
           TELEGRAM_FEED_CHAT_ID: ${{ secrets.TELEGRAM_FEED_CHAT_ID }}
         run: |
           mkdir -p data/gt
-          python3 gt_collect.py --stage-a-only --pages 8 --alerts
+          if [ "${{ inputs.test_telegram }}" = "true" ]; then
+            python3 gt_collect.py --test-telegram
+          else
+            python3 gt_collect.py --stage-a-only --pages 8 --alerts
+          fi
       - name: Save data in repo
         if: always()
         run: |
