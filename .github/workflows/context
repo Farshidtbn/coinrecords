@@ -1,0 +1,29 @@
+name: context-collect
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: context
+  cancel-in-progress: false
+jobs:
+  context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect market context (fear and greed, ETH/BTC, DEX volume, trending)
+        run: |
+          mkdir -p data/context
+          python3 context_collect.py
+      - name: Save data in repo
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/context/ || true
+          git commit -m "context data" || echo "nothing to commit"
+          git pull --rebase || true
+          git push || echo "nothing to push"
