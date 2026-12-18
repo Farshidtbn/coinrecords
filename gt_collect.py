@@ -38,6 +38,7 @@ Files (| separated) in data/gt/:
 """
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -58,7 +59,7 @@ CALLS = [0]
 ALERT_NETS = ["eth"]
 EXP_MIN_LIQ = 10000.0
 TG_ERRORS = []
-STATS = {"rotated": 0, "alerts": 0}
+STATS = {"rotated": 0, "alerts": 0, "http429": 0}
 
 
 def status(text):
@@ -80,6 +81,7 @@ def api(path, params=None, tries=5):
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return None
+            STATS["http429"] += e.code == 429
             time.sleep(8 * (i + 1) if e.code == 429 else 3 * (i + 1))
         except Exception:
             time.sleep(3 * (i + 1))
@@ -209,13 +211,36 @@ def trap_notes(p, real_liq, safety):
         n.append("TRAP 1 - launchpad/V4 pool: the 'liquidity' number can be token value, not real ETH")
     if p["m5"][2] >= 10 and p["m5"][3] == 0:
         n.append("TRAP 2 - HONEYPOT suspicion: %d buyers, 0 sellers in 5 min" % p["m5"][2])
-    if "honeypot=YES" in safety or "cannot_sell_all=YES" in safety or "blacklist=YES" in safety:
+    if "honeypot=YES" in safety or "honeypot=YES" in safety.replace("(honeypot.is): ", "") or "cannot_sell_all=YES" in safety or "blacklist=YES" in safety:
         n.append("TRAP 2 - safety check says DO NOT BUY (honeypot / cannot sell / blacklist)")
+    m = re.search(r"sell_tax=([0-9.]+)%", safety)
+    if m and float(m.group(1)) >= 30:
+        n.append("TRAP 2 - SELL TAX %s%%: most of what you get back is taken" % m.group(1))
     if p["fdv"] and p["liq"] and p["fdv"] / p["liq"] > 50:
         n.append("TRAP 3 - FDV is %.0fx the liquidity: a small sell can crash the price" % (p["fdv"] / p["liq"]))
     n.append("TRAP 4 - the creator can remove liquidity or raise tax at any time (rug)")
     n.append("TRAP 5 - bots can sandwich your buy: use a private RPC, small size, low slippage; real fill is worse than the chart")
     return "\n".join(n)
+
+
+def honeypot_is(net, token):
+    """Real buy+sell simulation by honeypot.is (free, keyless). Returns text and appends a row to data/gt/safety.txt."""
+    cid = CHAIN_IDS.get(net)
+    if cid not in ("1", "56", "8453") or not token:
+        return ""
+    try:
+        url = "https://api.honeypot.is/v2/IsHoneypot?address=%s&chainID=%s" % (token, cid)
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=25) as r:
+            j = json.loads(r.read().decode())
+        hp = (j.get("honeypotResult") or {}).get("isHoneypot")
+        sim = j.get("simulationResult") or {}
+        bt, st = sim.get("buyTax"), sim.get("sellTax")
+        with open(os.path.join(OUT, "safety.txt"), "a", encoding="utf-8") as fh:
+            fh.write("S|%s|%s|%d|%s|%s|%s\n" % (net, token.lower(), time.time(), hp, bt, st))
+        return "sell simulation (honeypot.is): honeypot=%s buy_tax=%s%% sell_tax=%s%%" % (
+            "YES" if hp else "no" if hp is not None else "?", "?" if bt is None else "%.1f" % bt, "?" if st is None else "%.1f" % st)
+    except Exception:
+        return "sell simulation: unavailable"
 
 
 def tier(liq):
@@ -352,7 +377,7 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
                         tg_send(feed, "new pool %s $%.0f %s" % (net, p["liq"], p["addr"]))
                     if fresh and tier(p["liq"]):
                         if tier(real if real is not None else p["liq"]):
-                            txt = alert_text(p, net, goplus(net, tok), real)
+                            txt = alert_text(p, net, goplus(net, tok) + "\n" + honeypot_is(net, tok), real)
                             if net in alert_nets or "%s/%s" % (net, p["dex"]) in approved:
                                 if chat:
                                     sent += tg_send(chat, txt)
@@ -416,6 +441,44 @@ def stage_b(budget_calls, done, pending, out):
     return n, len(due)
 
 
+def stage_c(budget_calls, out):
+    """Days 2-7 for pools whose 24 h data exists: 15-minute candles (1 call per pool) -> data/gt/long_YYYYMM.txt."""
+    now = int(time.time())
+    have, cand = set(), []
+    for p in (os.path.join(OUT, f) for f in os.listdir(OUT) if f.startswith("long_")):
+        for ln in open(p, encoding="utf-8"):
+            c = ln.split("|", 3)
+            if c[0] == "H":
+                have.add((c[1], c[2]))
+    pools = {}
+    for ln in open(os.path.join(OUT, "pools.txt"), encoding="utf-8"):
+        c = ln.rstrip("\n").split("|")
+        if c[0] == "P" and len(c) > 6:
+            pools[(c[1], c[2])] = (int(c[4] or 0), float(c[6]))
+    for ln in open(os.path.join(OUT, "pools.txt"), encoding="utf-8"):
+        c = ln.rstrip("\n").split("|")
+        if c[0] == "D" and (c[1], c[2]) in pools and (c[1], c[2]) not in have:
+            cts, liq = pools[(c[1], c[2])]
+            if cts and now - cts >= 8 * 86400 and now - cts <= 30 * 86400 and liq >= MIN_LIQ_B:
+                cand.append((liq, c[1], c[2], cts))
+    cand.sort(reverse=True)
+    n = 0
+    path = os.path.join(OUT, "long_%s.txt" % datetime.now(timezone.utc).strftime("%Y%m"))
+    with open(path, "a", encoding="utf-8") as fh:
+        for liq, net, addr, cts in cand:
+            if CALLS[0] >= budget_calls:
+                break
+            js = api("/networks/%s/pools/%s/ohlcv/minute" % (net, addr),
+                     {"aggregate": 15, "before_timestamp": cts + 7 * 86400, "limit": 700, "currency": "usd"})
+            rows = [x for x in parse_ohlcv(js) if cts <= x[0] <= cts + 7 * 86400 and x[5] > 0]
+            fh.write("H|%s|%s|%d\n" % (net, addr, len(rows)))
+            for ts, o, h, l, c_, v in sorted(rows):
+                fh.write("L|%s|%s|%d|%.10g|%.10g|%.10g|%.10g|%.2f\n" % (net, addr, ts, o, h, l, c_, v))
+            fh.flush()
+            n += 1
+    return n
+
+
 def arg(name, default):
     if name in sys.argv:
         try:
@@ -474,6 +537,9 @@ def main():
         nets, rot_i, rot_n = rotation()
     else:
         nets = NETS
+    if "--shard" in sys.argv:             # e.g. --shard 2/3 : this machine/account scans every 3rd network, starting at 2nd
+        i, n_ = [int(x) for x in arg("--shard", "1/1").split("/")]
+        nets = [x for j, x in enumerate(nets) if j % n_ == i - 1]
     seen, done, pending = load_state()
     with open(os.path.join(OUT, "pools.txt"), "a", encoding="utf-8") as out:
         if os.path.getsize(os.path.join(OUT, "pools.txt")) == 0:
@@ -486,6 +552,8 @@ def main():
             _, done2, pending2 = load_state()
             done |= done2
             b, due = stage_b(max_calls, done, pending2, out)
+            out.flush()
+            c_n = stage_c(max_calls, out)
     text = "GT COLLECT v1.3 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d telegram_errors=%s" % (
         a, b, due, CALLS[0], sorted(set(TG_ERRORS))[:3])
     print(text)
@@ -493,8 +561,8 @@ def main():
         if rot_n:
             with open(os.path.join(OUT, "rotation.txt"), "w") as fh:
                 fh.write(str((rot_i + STATS["rotated"]) % rot_n))
-        status("DISCOVER %s\nother networks scanned this run=%d of %d, alerts sent=%d" % (
-            text, STATS["rotated"], rot_n, STATS["alerts"]))
+        status("DISCOVER %s\nother networks scanned this run=%d of %d, alerts sent=%d, rate-limit answers (429)=%d" % (
+            text, STATS["rotated"], rot_n, STATS["alerts"], STATS["http429"]))
     summ = os.environ.get("GITHUB_STEP_SUMMARY")
     if summ:
         with open(summ, "a", encoding="utf-8") as sf:
