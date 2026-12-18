@@ -1,0 +1,2 @@
+data/gt/pools.txt merge=union
+data/gt/candles_*.txt merge=union
