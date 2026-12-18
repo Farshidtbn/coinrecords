@@ -1,7 +1,5 @@
 name: gt-discover
 on:
-  schedule:
-    - cron: "*/10 * * * *"
   workflow_dispatch:
     inputs:
       test_telegram:
