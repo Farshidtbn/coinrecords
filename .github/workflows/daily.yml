@@ -24,9 +24,6 @@ jobs:
         env:
           ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
         run: python3 v4_collect.py
-      - name: Telegram channel history
-        if: always()
-        run: python3 tg_mentions.py
       - name: Save
         if: always()
         run: |
