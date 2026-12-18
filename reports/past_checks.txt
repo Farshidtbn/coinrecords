@@ -1,0 +1,11 @@
+PAST CHECKS on the 2024 sample (fresh ATH alerts of the OLD channel, Ethereum, liquidity >= 10k)
+TRAPS: bots can sandwich buys; honeypots allow buying but not selling; 'no data' tokens are mostly dead pools.
+
+=== SANDWICH BOTS (V2 pools, swaps in the first ~1 hour) ===
+pools checked=298, pools with >=1 sandwich=269 (90%)
+buys=130047, buys inside a sandwich=28411 (21.8%), bot profit total=1178.81 ETH
+Use: for a $100 entry assume this share of fills is worse; STRESS fills in the exits report are the cost proxy.
+skipped/errors: 0
+
+=== HONEYPOT SIMULATION TODAY (honeypot.is) ===
+tokens=298, answered=298, honeypot=0, sell tax >=30%=0, no data or error=0

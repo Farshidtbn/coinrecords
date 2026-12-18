@@ -1,0 +1,175 @@
+EXITS REPORT (lab.py v1) - 2024 Ethereum data, fresh launches, liquidity >=10k, $100 per trade, gas $3
+Ranked by TRAIN cap10xPnL (no trade may count more than +1000%); TEST = last 40%. robustPnL = without best 1%.
+STRESS = worst price of the minute on entry and exit, plus 2% on proceeds. One 8-week bull sample.
+SOURCE: alerts of the OLD CoinRecords channel (2024-06-10 to 2024-08-03) + Ethereum on-chain data. Not the new channel.
+TRAPS TO REMEMBER: (1) 'liquidity' can be fake on launchpads/V4; (2) honeypot: buying works, selling does not; (3) huge FDV vs liquidity; (4) creator can pull liquidity/raise tax; (5) bots sandwich buys, real fill is worse than any chart; (6) one bull-market sample is not proof.
+
+=== normal FILLS ===
+configs=80, positive cap10x PnL in BOTH halves=80
+ 1. liq 10-20k delay 12s filter all exit hold4h
+    TRAIN n=121 win=49% median=-2% mean=+1200% PnL=+145210$ robustPnL=+65597$ cap10xPnL=+22598$ rug=15%
+    TEST  n=82 win=41% median=-29% mean=+563% PnL=+46154$ robustPnL=+27367$ cap10xPnL=+9942$ rug=18%
+ 2. liq >=20k delay 12s filter all exit hold4h
+    TRAIN n=57 win=67% median=+110% mean=+1207% PnL=+68804$ robustPnL=+52433$ cap10xPnL=+17730$ rug=4%
+    TEST  n=38 win=71% median=+177% mean=+995% PnL=+37826$ robustPnL=+26553$ cap10xPnL=+14386$ rug=8%
+ 3. liq 10-20k delay 12s filter buys>=10 exit hold4h
+    TRAIN n=109 win=46% median=-18% mean=+244% PnL=+26560$ robustPnL=+23168$ cap10xPnL=+17442$ rug=17%
+    TEST  n=73 win=40% median=-39% mean=+300% PnL=+21916$ robustPnL=+13711$ cap10xPnL=+7016$ rug=21%
+ 4. liq >=20k delay 12s filter buys>=10 exit hold4h
+    TRAIN n=48 win=69% median=+129% mean=+1144% PnL=+54934$ robustPnL=+43378$ cap10xPnL=+17056$ rug=4%
+    TEST  n=32 win=66% median=+67% mean=+493% PnL=+15774$ robustPnL=+12318$ cap10xPnL=+9322$ rug=9%
+ 5. liq 10-20k delay 12s filter all exit trail50
+    TRAIN n=121 win=50% median=+2% mean=+768% PnL=+92981$ robustPnL=+63519$ cap10xPnL=+15586$ rug=0%
+    TEST  n=82 win=48% median=-4% mean=+293% PnL=+24005$ robustPnL=+13077$ cap10xPnL=+9528$ rug=0%
+ 6. liq >=20k delay 12s filter all exit trail50
+    TRAIN n=57 win=63% median=+66% mean=+724% PnL=+41247$ robustPnL=+24351$ cap10xPnL=+14462$ rug=0%
+    TEST  n=38 win=63% median=+64% mean=+477% PnL=+18123$ robustPnL=+9554$ cap10xPnL=+8864$ rug=0%
+ 7. liq 10-20k delay 300s filter all exit hold4h
+    TRAIN n=121 win=39% median=-36% mean=+983% PnL=+118942$ robustPnL=+51401$ cap10xPnL=+14147$ rug=18%
+    TEST  n=82 win=28% median=-51% mean=+240% PnL=+19712$ robustPnL=+7722$ cap10xPnL=+4471$ rug=23%
+ 8. liq 10-20k delay 12s filter all exit dyn trail 50/30/20
+    TRAIN n=121 win=59% median=+18% mean=+448% PnL=+54225$ robustPnL=+18235$ cap10xPnL=+13471$ rug=0%
+    TEST  n=82 win=54% median=+25% mean=+96% PnL=+7902$ robustPnL=+6241$ cap10xPnL=+7149$ rug=0%
+ 9. liq 10-20k delay 12s filter all exit half@+100 rest trail50
+    TRAIN n=121 win=61% median=+41% mean=+400% PnL=+48342$ robustPnL=+33570$ cap10xPnL=+12407$ rug=0%
+    TEST  n=82 win=56% median=+38% mean=+158% PnL=+12949$ robustPnL=+7445$ cap10xPnL=+7413$ rug=0%
+10. liq >=20k delay 12s filter all exit dyn trail 50/30/20
+    TRAIN n=57 win=67% median=+81% mean=+243% PnL=+13878$ robustPnL=+11398$ cap10xPnL=+11886$ rug=0%
+    TEST  n=38 win=66% median=+76% mean=+318% PnL=+12083$ robustPnL=+5717$ cap10xPnL=+6125$ rug=0%
+11. liq >=20k delay 12s filter buys>=10 exit trail50
+    TRAIN n=48 win=67% median=+74% mean=+486% PnL=+23319$ robustPnL=+17064$ cap10xPnL=+11830$ rug=0%
+    TEST  n=32 win=56% median=+42% mean=+185% PnL=+5915$ robustPnL=+4537$ cap10xPnL=+5383$ rug=0%
+12. liq >=20k delay 12s filter buys>=30 exit hold4h
+    TRAIN n=36 win=67% median=+126% mean=+666% PnL=+23972$ robustPnL=+18138$ cap10xPnL=+11141$ rug=3%
+    TEST  n=24 win=71% median=+179% mean=+821% PnL=+19697$ robustPnL=+14660$ cap10xPnL=+8761$ rug=8%
+13. liq 10-20k delay 300s filter all exit trail50
+    TRAIN n=121 win=42% median=-16% mean=+634% PnL=+76699$ robustPnL=+49952$ cap10xPnL=+11075$ rug=0%
+    TEST  n=82 win=30% median=-30% mean=+117% PnL=+9587$ robustPnL=+3939$ cap10xPnL=+3490$ rug=0%
+14. liq 10-20k delay 12s filter all exit ladder 1/3@+50 1/3@+200 rest trail50
+    TRAIN n=121 win=58% median=+16% mean=+279% PnL=+33737$ robustPnL=+23848$ cap10xPnL=+11070$ rug=0%
+    TEST  n=82 win=55% median=+9% mean=+116% PnL=+9482$ robustPnL=+5771$ cap10xPnL=+6670$ rug=0%
+15. liq >=20k delay 300s filter buys>=10 exit hold4h
+    TRAIN n=51 win=65% median=+68% mean=+252% PnL=+12867$ robustPnL=+10277$ cap10xPnL=+11019$ rug=8%
+    TEST  n=34 win=59% median=+53% mean=+268% PnL=+9112$ robustPnL=+7813$ cap10xPnL=+8421$ rug=6%
+16. liq >=20k delay 12s filter all exit half@+100 rest trail50
+    TRAIN n=57 win=70% median=+76% mean=+386% PnL=+21994$ robustPnL=+13504$ cap10xPnL=+10842$ rug=0%
+    TEST  n=38 win=68% median=+73% mean=+259% PnL=+9842$ robustPnL=+5516$ cap10xPnL=+6516$ rug=0%
+17. liq >=20k delay 300s filter all exit hold4h
+    TRAIN n=57 win=61% median=+64% mean=+494% PnL=+28167$ robustPnL=+11312$ cap10xPnL=+10464$ rug=7%
+    TEST  n=38 win=63% median=+112% mean=+307% PnL=+11654$ robustPnL=+10355$ cap10xPnL=+10963$ rug=5%
+18. liq 10-20k delay 300s filter buys>=10 exit hold4h
+    TRAIN n=116 win=36% median=-46% mean=+149% PnL=+17271$ robustPnL=+13428$ cap10xPnL=+10373$ rug=19%
+    TEST  n=78 win=27% median=-55% mean=+213% PnL=+16605$ robustPnL=+4615$ cap10xPnL=+3247$ rug=24%
+19. liq 10-20k delay 300s filter all exit dyn trail 50/30/20
+    TRAIN n=121 win=48% median=-16% mean=+346% PnL=+41868$ robustPnL=+13798$ cap10xPnL=+10099$ rug=0%
+    TEST  n=82 win=38% median=-30% mean=+89% PnL=+7314$ robustPnL=+4592$ cap10xPnL=+4374$ rug=0%
+20. liq >=20k delay 300s filter buys>=30 exit hold4h
+    TRAIN n=48 win=65% median=+68% mean=+247% PnL=+11866$ robustPnL=+9276$ cap10xPnL=+10018$ rug=8%
+    TEST  n=33 win=58% median=+33% mean=+270% PnL=+8924$ robustPnL=+7625$ cap10xPnL=+8255$ rug=6%
+
+=== normal: SECOND ALERT ===
+configs=5, positive cap10x PnL in BOTH halves=0
+ 1. 2nd ATH alert, +60s, exit dyn trail 50/30/20
+    TRAIN n=45 win=42% median=-7% mean=+118% PnL=+5322$ robustPnL=+1667$ cap10xPnL=+2275$ rug=0%
+    TEST  n=31 win=29% median=-17% mean=-8% PnL=-236$ robustPnL=-396$ cap10xPnL=-236$ rug=0%
+ 2. 2nd ATH alert, +60s, exit half@+100 rest trail50
+    TRAIN n=45 win=44% median=-7% mean=+95% PnL=+4268$ robustPnL=+996$ cap10xPnL=+1996$ rug=0%
+    TEST  n=31 win=32% median=-17% mean=-7% PnL=-210$ robustPnL=-327$ cap10xPnL=-210$ rug=0%
+ 3. 2nd ATH alert, +60s, exit trail50
+    TRAIN n=45 win=38% median=-8% mean=+174% PnL=+7822$ robustPnL=+1360$ cap10xPnL=+1968$ rug=0%
+    TEST  n=31 win=26% median=-17% mean=-12% PnL=-381$ robustPnL=-530$ cap10xPnL=-381$ rug=0%
+ 4. 2nd ATH alert, +60s, exit ladder 1/3@+50 1/3@+200 rest trail50
+    TRAIN n=45 win=42% median=-7% mean=+66% PnL=+2980$ robustPnL=+759$ cap10xPnL=+1759$ rug=0%
+    TEST  n=31 win=35% median=-7% mean=-8% PnL=-254$ robustPnL=-376$ cap10xPnL=-254$ rug=0%
+ 5. 2nd ATH alert, +60s, exit hold4h
+    TRAIN n=45 win=38% median=-8% mean=+107% PnL=+4835$ robustPnL=-241$ cap10xPnL=+759$ rug=2%
+    TEST  n=31 win=29% median=-18% mean=-10% PnL=-320$ robustPnL=-416$ cap10xPnL=-320$ rug=0%
+
+=== STRESS FILLS ===
+configs=80, positive cap10x PnL in BOTH halves=59
+ 1. liq 10-20k delay 12s filter all exit hold4h
+    TRAIN n=121 win=44% median=-34% mean=+1090% PnL=+131910$ robustPnL=+53891$ cap10xPnL=+17330$ rug=18%
+    TEST  n=82 win=34% median=-48% mean=+456% PnL=+37353$ robustPnL=+19329$ cap10xPnL=+6727$ rug=27%
+ 2. liq >=20k delay 12s filter all exit hold4h
+    TRAIN n=57 win=56% median=+34% mean=+757% PnL=+43123$ robustPnL=+27081$ cap10xPnL=+13344$ rug=5%
+    TEST  n=38 win=63% median=+61% mean=+644% PnL=+24480$ robustPnL=+13434$ cap10xPnL=+11619$ rug=8%
+ 3. liq >=20k delay 12s filter buys>=10 exit hold4h
+    TRAIN n=48 win=58% median=+50% mean=+503% PnL=+24123$ robustPnL=+16887$ cap10xPnL=+12622$ rug=6%
+    TEST  n=32 win=56% median=+49% mean=+268% PnL=+8571$ robustPnL=+6903$ cap10xPnL=+6848$ rug=9%
+ 4. liq 10-20k delay 12s filter buys>=10 exit hold4h
+    TRAIN n=109 win=40% median=-50% mean=+165% PnL=+17992$ robustPnL=+14933$ cap10xPnL=+12219$ rug=20%
+    TEST  n=73 win=33% median=-70% mean=+208% PnL=+15156$ robustPnL=+7117$ cap10xPnL=+3905$ rug=30%
+ 5. liq 10-20k delay 300s filter all exit hold4h
+    TRAIN n=121 win=36% median=-51% mean=+890% PnL=+107742$ robustPnL=+42938$ cap10xPnL=+10643$ rug=21%
+    TEST  n=82 win=27% median=-59% mean=+196% PnL=+16089$ robustPnL=+5715$ cap10xPnL=+3094$ rug=27%
+ 6. liq 10-20k delay 12s filter all exit trail50
+    TRAIN n=121 win=42% median=-27% mean=+703% PnL=+85082$ robustPnL=+57035$ cap10xPnL=+10361$ rug=3%
+    TEST  n=82 win=37% median=-40% mean=+203% PnL=+16655$ robustPnL=+6621$ cap10xPnL=+4112$ rug=5%
+ 7. liq >=20k delay 12s filter all exit trail50
+    TRAIN n=57 win=56% median=+17% mean=+510% PnL=+29043$ robustPnL=+14811$ cap10xPnL=+10168$ rug=4%
+    TEST  n=38 win=50% median=-0% mean=+307% PnL=+11665$ robustPnL=+3593$ cap10xPnL=+4593$ rug=5%
+ 8. liq 10-20k delay 12s filter all exit dyn trail 50/30/20
+    TRAIN n=121 win=44% median=-27% mean=+399% PnL=+48275$ robustPnL=+13221$ cap10xPnL=+9338$ rug=3%
+    TEST  n=82 win=41% median=-36% mean=+36% PnL=+2914$ robustPnL=+1467$ cap10xPnL=+2467$ rug=5%
+ 9. liq >=20k delay 300s filter all exit hold4h
+    TRAIN n=57 win=53% median=+1% mean=+383% PnL=+21849$ robustPnL=+8418$ cap10xPnL=+7884$ rug=11%
+    TEST  n=38 win=61% median=+62% mean=+228% PnL=+8660$ robustPnL=+7592$ cap10xPnL=+8466$ rug=5%
+10. liq >=20k delay 300s filter buys>=10 exit hold4h
+    TRAIN n=51 win=55% median=+27% mean=+181% PnL=+9243$ robustPnL=+6710$ cap10xPnL=+7710$ rug=12%
+    TEST  n=34 win=56% median=+22% mean=+203% PnL=+6906$ robustPnL=+5838$ cap10xPnL=+6711$ rug=6%
+11. liq 10-20k delay 300s filter all exit trail50
+    TRAIN n=121 win=32% median=-41% mean=+549% PnL=+66374$ robustPnL=+41433$ cap10xPnL=+7347$ rug=3%
+    TEST  n=82 win=26% median=-44% mean=+81% PnL=+6611$ robustPnL=+1692$ cap10xPnL=+1627$ rug=1%
+12. liq >=20k delay 12s filter buys>=30 exit hold4h
+    TRAIN n=36 win=53% median=+25% mean=+308% PnL=+11079$ robustPnL=+8740$ cap10xPnL=+7261$ rug=6%
+    TEST  n=24 win=58% median=+57% mean=+342% PnL=+8209$ robustPnL=+6660$ cap10xPnL=+6605$ rug=8%
+13. liq 10-20k delay 300s filter all exit dyn trail 50/30/20
+    TRAIN n=121 win=40% median=-41% mean=+273% PnL=+33064$ robustPnL=+10096$ cap10xPnL=+7189$ rug=3%
+    TEST  n=82 win=32% median=-42% mean=+45% PnL=+3715$ robustPnL=+1185$ cap10xPnL=+2034$ rug=1%
+14. liq 10-20k delay 12s filter all exit half@+100 rest trail50
+    TRAIN n=121 win=44% median=-27% mean=+344% PnL=+41656$ robustPnL=+27594$ cap10xPnL=+7036$ rug=3%
+    TEST  n=82 win=40% median=-38% mean=+90% PnL=+7413$ robustPnL=+2362$ cap10xPnL=+2558$ rug=5%
+15. liq >=20k delay 300s filter buys>=30 exit hold4h
+    TRAIN n=48 win=54% median=+21% mean=+178% PnL=+8521$ robustPnL=+5987$ cap10xPnL=+6987$ rug=12%
+    TEST  n=33 win=55% median=+11% mean=+204% PnL=+6743$ robustPnL=+5675$ cap10xPnL=+6549$ rug=6%
+16. liq >=20k delay 12s filter all exit dyn trail 50/30/20
+    TRAIN n=57 win=58% median=+33% mean=+148% PnL=+8412$ robustPnL=+6170$ cap10xPnL=+6939$ rug=4%
+    TEST  n=38 win=53% median=+4% mean=+210% PnL=+7979$ robustPnL=+1742$ cap10xPnL=+2742$ rug=5%
+17. liq 10-20k delay 300s filter buys>=10 exit hold4h
+    TRAIN n=116 win=33% median=-56% mean=+104% PnL=+12021$ robustPnL=+8257$ cap10xPnL=+6723$ rug=22%
+    TEST  n=78 win=26% median=-61% mean=+171% PnL=+13310$ robustPnL=+2936$ cap10xPnL=+2010$ rug=28%
+18. liq >=20k delay 12s filter buys>=10 exit trail50
+    TRAIN n=48 win=58% median=+19% mean=+248% PnL=+11895$ robustPnL=+5849$ cap10xPnL=+6612$ rug=4%
+    TEST  n=32 win=41% median=-22% mean=+69% PnL=+2216$ robustPnL=+1374$ cap10xPnL=+2216$ rug=6%
+19. liq >=20k delay 12s filter all exit half@+100 rest trail50
+    TRAIN n=57 win=56% median=+19% mean=+258% PnL=+14679$ robustPnL=+7521$ cap10xPnL=+6459$ rug=4%
+    TEST  n=38 win=53% median=+10% mean=+150% PnL=+5693$ robustPnL=+1661$ cap10xPnL=+2661$ rug=5%
+20. liq 10-20k delay 12s filter all exit ladder 1/3@+50 1/3@+200 rest trail50
+    TRAIN n=121 win=41% median=-18% mean=+227% PnL=+27409$ robustPnL=+18010$ cap10xPnL=+5630$ rug=2%
+    TEST  n=82 win=38% median=-30% mean=+55% PnL=+4490$ robustPnL=+1079$ cap10xPnL=+2046$ rug=5%
+
+=== STRESS: SECOND ALERT ===
+configs=5, positive cap10x PnL in BOTH halves=0
+ 1. 2nd ATH alert, +60s, exit dyn trail 50/30/20
+    TRAIN n=45 win=40% median=-11% mean=+97% PnL=+4385$ robustPnL=+1295$ cap10xPnL=+1933$ rug=0%
+    TEST  n=31 win=29% median=-18% mean=-12% PnL=-384$ robustPnL=-480$ cap10xPnL=-384$ rug=0%
+ 2. 2nd ATH alert, +60s, exit trail50
+    TRAIN n=45 win=36% median=-11% mean=+164% PnL=+7361$ robustPnL=+1030$ cap10xPnL=+1668$ rug=0%
+    TEST  n=31 win=23% median=-18% mean=-17% PnL=-516$ robustPnL=-640$ cap10xPnL=-516$ rug=0%
+ 3. 2nd ATH alert, +60s, exit half@+100 rest trail50
+    TRAIN n=45 win=40% median=-11% mean=+82% PnL=+3693$ robustPnL=+482$ cap10xPnL=+1482$ rug=0%
+    TEST  n=31 win=29% median=-18% mean=-14% PnL=-434$ robustPnL=-519$ cap10xPnL=-434$ rug=0%
+ 4. 2nd ATH alert, +60s, exit ladder 1/3@+50 1/3@+200 rest trail50
+    TRAIN n=45 win=38% median=-10% mean=+54% PnL=+2438$ robustPnL=+272$ cap10xPnL=+1272$ rug=0%
+    TEST  n=31 win=29% median=-17% mean=-15% PnL=-468$ robustPnL=-570$ cap10xPnL=-468$ rug=0%
+ 5. 2nd ATH alert, +60s, exit hold4h
+    TRAIN n=45 win=31% median=-11% mean=+99% PnL=+4447$ robustPnL=-525$ cap10xPnL=+475$ rug=2%
+    TEST  n=31 win=26% median=-17% mean=-14% PnL=-433$ robustPnL=-525$ cap10xPnL=-433$ rug=0%
+
+=== HOUR OF DAY (delay 300s, trail50, all >=10k, whole period) ===
+UTC 00-04: n=53 win=38% median=-22% mean=+96% PnL=+5086$ robustPnL=+3040$ cap10xPnL=+3393$ rug=0%
+UTC 04-08: n=36 win=53% median=+5% mean=+847% PnL=+30476$ robustPnL=+3730$ cap10xPnL=+2782$ rug=0%
+UTC 08-12: n=16 win=50% median=+11% mean=+1057% PnL=+16914$ robustPnL=+1472$ cap10xPnL=+2472$ rug=0%
+UTC 12-16: n=57 win=40% median=-9% mean=+540% PnL=+30798$ robustPnL=+8610$ cap10xPnL=+4961$ rug=0%
+UTC 16-20: n=66 win=39% median=-19% mean=+189% PnL=+12488$ robustPnL=+5198$ cap10xPnL=+4957$ rug=0%
+UTC 20-24: n=70 win=37% median=-27% mean=+236% PnL=+16497$ robustPnL=+5059$ cap10xPnL=+5582$ rug=0%
