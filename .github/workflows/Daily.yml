@@ -1,0 +1,38 @@
+name: daily
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: daily
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paper trading per market
+        run: python3 lab.py paper
+      - name: Exits backtest (manual run only)
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 lab.py exits
+      - name: Uniswap V4 on-chain data
+        if: always()
+        env:
+          ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+        run: python3 v4_collect.py
+      - name: Telegram channel history
+        if: always()
+        run: python3 tg_mentions.py
+      - name: Save
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          for p in data/v4 data/context data/gt/alert_markets.txt reports; do git add "$p" || true; done
+          git commit -m "daily lab" || echo "nothing to commit"
+          git pull --rebase -X theirs || true
+          git push || echo "nothing to push"
