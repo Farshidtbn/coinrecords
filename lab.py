@@ -156,7 +156,8 @@ def paper():
     for ln in open("data/gt/pools.txt", encoding="utf-8"):
         c = ln.rstrip("\n").split("|")
         if c[0] == "P" and len(c) > 9:
-            pools[(c[1], c[2])] = (int(c[4] or 0), int(c[5]), float(c[6]), c[9])
+            rl = float(c[21]) if len(c) > 21 and c[21] not in ("", "-1") else -1
+            pools[(c[1], c[2])] = (int(c[4] or 0), int(c[5]), rl if rl >= 0 else float(c[6]), c[9])
         elif c[0] == "D" and len(c) > 5:
             done[(c[1], c[2])] = float(c[5])
     for f in sorted(glob.glob("data/gt/candles_*.txt")):
