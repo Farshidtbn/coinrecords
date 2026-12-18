@@ -48,13 +48,23 @@ BASE = "https://api.geckoterminal.com/api/v2"
 NETS = ["eth", "base", "arbitrum", "bsc", "polygon_pos", "optimism", "avax", "solana"]
 OUT = "data/gt"
 UA = "Mozilla/5.0 (research data collector)"
-PACE = 2.2
+PACE = 6.5            # keyless limit is now about 10 calls/minute
+DISCOVER_BUDGET_S = 420
+PRIORITY = ["eth", "base", "bsc", "solana", "arbitrum"]
 MIN_LIQ_A = 3000.0
 MIN_LIQ_B = 8000.0
 CALLS = [0]
 ALERT_NETS = ["eth"]
 EXP_MIN_LIQ = 10000.0
 TG_ERRORS = []
+STATS = {"rotated": 0, "alerts": 0}
+
+
+def status(text):
+    """Last result, readable in the repo (and by the next chat)."""
+    os.makedirs("reports", exist_ok=True)
+    with open("reports/status.txt", "w", encoding="utf-8") as fh:
+        fh.write("%s UTC\n%s\n" % (datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"), text))
 
 
 def api(path, params=None, tries=5):
@@ -166,18 +176,59 @@ def goplus(net, token):
         return "safety: check failed"
 
 
+def dex_quote_liq(net, addr):
+    """Real money side of a pool from DexScreener (free, ~300 req/min). Returns (quote_usd, total_usd) or None."""
+    ids = {"eth": "ethereum", "bsc": "bsc", "base": "base", "arbitrum": "arbitrum", "polygon_pos": "polygon",
+           "optimism": "optimism", "avax": "avalanche", "solana": "solana"}
+    if net not in ids:
+        return None
+    try:
+        url = "https://api.dexscreener.com/latest/dex/pairs/%s/%s" % (ids[net], addr)
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=20) as r:
+            pr = (json.loads(r.read().decode()).get("pairs") or [None])[0]
+        pr = pr or {}
+        lq = pr.get("liquidity") or {}
+        pn, pu = f(pr.get("priceNative")), f(pr.get("priceUsd"))
+        if not lq or pn <= 0 or pu <= 0:
+            return None
+        return f(lq.get("quote")) * pu / pn, f(lq.get("usd"))      # quote amount x quote token USD price
+    except Exception:
+        return None
+
+
+LAUNCHPAD_WORDS = ("v4", "clanker", "zora", "pump", "virtuals", "flaunch", "bonding", "launch")
+
+
+def trap_notes(p, real_liq, safety):
+    """Warnings added to every alert (traps: fake liquidity, honeypot, rug, bots)."""
+    n = []
+    if real_liq is not None and p["liq"] > 0 and real_liq < 0.5 * p["liq"]:
+        n.append("TRAP 1 - liquidity may be FAKE/INFLATED: shown $%.0f, real money side about $%.0f" % (p["liq"], real_liq))
+    elif any(w in p["dex"].lower() for w in LAUNCHPAD_WORDS):
+        n.append("TRAP 1 - launchpad/V4 pool: the 'liquidity' number can be token value, not real ETH")
+    if p["m5"][2] >= 10 and p["m5"][3] == 0:
+        n.append("TRAP 2 - HONEYPOT suspicion: %d buyers, 0 sellers in 5 min" % p["m5"][2])
+    if "honeypot=YES" in safety or "cannot_sell_all=YES" in safety or "blacklist=YES" in safety:
+        n.append("TRAP 2 - safety check says DO NOT BUY (honeypot / cannot sell / blacklist)")
+    if p["fdv"] and p["liq"] and p["fdv"] / p["liq"] > 50:
+        n.append("TRAP 3 - FDV is %.0fx the liquidity: a small sell can crash the price" % (p["fdv"] / p["liq"]))
+    n.append("TRAP 4 - the creator can remove liquidity or raise tax at any time (rug)")
+    n.append("TRAP 5 - bots can sandwich your buy: use a private RPC, small size, low slippage; real fill is worse than the chart")
+    return "\n".join(n)
+
+
 def tier(liq):
     return "S" if liq >= 50000 else "A" if liq >= 20000 else "B" if liq >= 10000 else "C" if liq >= 5000 else ""
 
 
-def alert_text(p, net, safety):
-    t = tier(p["liq"])
+def alert_text(p, net, safety, real_liq=None):
+    t = tier(real_liq if real_liq is not None else p["liq"])
     return ("[%s] new pool on %s | liquidity $%.0f | FDV $%.0f | dex %s\n"
             "pool %s\nbuyers/sellers (5m): %s/%s  (1h): %s/%s\n"
             "https://www.geckoterminal.com/%s/pools/%s\n%s\n"
-            "Plan: enter within minutes, exit with 50%% trailing stop or ~4h. Not financial advice.") % (
+            "%s\nPlan: enter within minutes, exit with 50%% trailing stop or ~4h. Not financial advice.") % (
         t or "feed", net, p["liq"], p["fdv"], p["dex"], p["addr"], p["m5"][2], p["m5"][3], p["h1"][2], p["h1"][3],
-        net, p["addr"], safety)
+        net, p["addr"], safety, trap_notes(p, real_liq, safety))
 
 
 def load_state():
@@ -195,6 +246,12 @@ def load_state():
                 elif ln[:2] in ("D|", "X|"):
                     done.add((c[1], c[2]))
     return seen, done, pending
+
+
+def approved_markets():
+    """Markets (net/dex) that lab.py proved on paper trading; they may alert the MAIN channel."""
+    p = os.path.join(OUT, "alert_markets.txt")
+    return {x.strip() for x in open(p, encoding="utf-8")} if os.path.exists(p) else set()
 
 
 def load_cursor():
@@ -218,17 +275,53 @@ def candles_file():
     return os.path.join(OUT, "candles_%s.txt" % datetime.now(timezone.utc).strftime("%Y%m"))
 
 
+def all_networks():
+    """All GeckoTerminal network ids, cached for 24 h in data/gt/networks.txt."""
+    p = os.path.join(OUT, "networks.txt")
+    old = []
+    if os.path.exists(p):
+        ln = open(p, encoding="utf-8").read().split()
+        old = ln[1:]
+        if old and time.time() - float(ln[0]) < 86400:
+            return old
+    ids = []
+    for page in range(1, 8):
+        data = (api("/networks", {"page": page}) or {}).get("data") or []
+        ids += [x["id"] for x in data if x.get("id")]
+        if len(data) < 100:
+            break
+    if len(ids) < len(old):
+        return old
+    if ids:
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write("%d\n%s\n" % (time.time(), "\n".join(ids)))
+    return ids
+
+
+def rotation():
+    """Priority networks first, then all others starting where the previous run stopped."""
+    rest = [n for n in all_networks() if n not in PRIORITY]
+    p = os.path.join(OUT, "rotation.txt")
+    i = int(open(p).read() or 0) % max(1, len(rest)) if os.path.exists(p) else 0
+    return PRIORITY + rest[i:] + rest[:i], i, len(rest)
+
+
 def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
     alert_nets = alert_nets or ALERT_NETS
     cursor = load_cursor()
+    approved = approved_markets()
     new = 0
     chat = os.environ.get("TELEGRAM_CHAT_ID", "")
     feed = os.environ.get("TELEGRAM_FEED_CHAT_ID", "")
     sent = 0
+    start, rotated = time.time(), 0
     for net in nets:
+        if time.time() - start > DISCOVER_BUDGET_S:
+            break
+        rotated += net not in PRIORITY
         cursor_new = 0
         last = cursor.get(net, 0)
-        for page in range(1, pages + 1):
+        for page in range(1, (pages if net in PRIORITY[:2] else 1) + 1):
             js = api("/networks/%s/new_pools" % net, {"page": page})
             data = (js or {}).get("data") or []
             if not data:
@@ -253,12 +346,15 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
                     if feed and "--feed-all" in sys.argv:
                         tg_send(feed, "new pool %s $%.0f %s" % (net, p["liq"], p["addr"]))
                     if fresh and tier(p["liq"]):
-                        if net in alert_nets:
-                            if chat:
-                                sent += tg_send(chat, alert_text(p, net, goplus(net, tok)))
-                        elif feed and p["liq"] >= EXP_MIN_LIQ:
-                            sent += tg_send(feed, "[EXPERIMENTAL - thresholds not validated on this network]\n"
-                                            + alert_text(p, net, goplus(net, tok)))
+                        dq = dex_quote_liq(net, p["addr"])
+                        real = dq[0] * 2 if dq else None
+                        if tier(real if real is not None else p["liq"]):
+                            txt = alert_text(p, net, goplus(net, tok), real)
+                            if net in alert_nets or "%s/%s" % (net, p["dex"]) in approved:
+                                if chat:
+                                    sent += tg_send(chat, txt)
+                            elif feed and p["liq"] >= EXP_MIN_LIQ:
+                                sent += tg_send(feed, "[EXPERIMENTAL - this market is not proven yet]\n" + txt)
             out.flush()
             oldest = min([x["created_ts"] for x in parsed if x["created_ts"]] + [10 ** 12])
             if last and oldest <= last:
@@ -266,6 +362,7 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
         if cursor_new:
             cursor[net] = max(cursor_new, last)
     save_cursor(cursor)
+    STATS.update(rotated=rotated, alerts=sent)
     return new
 
 
@@ -344,7 +441,7 @@ def selftest():
     assert parse_ohlcv(js) == [(200, 1.0, 2.0, 0.5, 1.5, 10.0), (140, 1.0, 1.0, 1.0, 1.0, 0.0)]
     assert iso_ts("bad") == 0
     assert tier(60000) == "S" and tier(25000) == "A" and tier(12000) == "B" and tier(6000) == "C" and tier(4000) == ""
-    assert "[B]" in alert_text(p, "eth", "safety: ok") and "geckoterminal.com/eth/pools/0xabc" in alert_text(p, "eth", "")
+    assert "TRAP 5" in alert_text(p, "eth", "safety: ok") and "[B]" in alert_text(p, "eth", "safety: ok") and "geckoterminal.com/eth/pools/0xabc" in alert_text(p, "eth", "")
     print("selftest OK")
 
 
@@ -353,30 +450,31 @@ def main():
         selftest()
         return
     if "--test-telegram" in sys.argv:
+        res = []
         for name in ("TELEGRAM_CHAT_ID", "TELEGRAM_FEED_CHAT_ID"):
             chat = os.environ.get(name, "")
             if not chat:
-                print("%s: secret is empty or missing" % name)
+                res.append("%s: secret is empty or missing" % name)
                 continue
             ok = tg_send(chat, "Test message from GitHub (%s). If you see this, alerts can reach this chat." % name)
-            print("%s (value starts with %r): %s %s" % (name, chat[:5], "OK sent" if ok else "FAILED", TG_ERRORS[-1:] if not ok else ""))
-        print("Hints: for a public channel use @channelname as TELEGRAM_CHAT_ID; the bot must be an ADMIN of the channel with permission to post.")
+            res.append("%s: %s %s" % (name, "OK sent" if ok else "FAILED", "" if ok else TG_ERRORS[-1:]))
+        print("\n".join(res))
+        status("TELEGRAM TEST\n" + "\n".join(res))
         return
     max_calls = arg("--max-calls", 120)
     pages = arg("--pages", 5)
-    nets = arg("--networks", ",").split(",") if "--networks" in sys.argv else NETS
     os.makedirs(OUT, exist_ok=True)
+    rot_i = rot_n = 0
+    if "--networks" in sys.argv:
+        nets = arg("--networks", ",").split(",")
+    elif "--all-networks" in sys.argv:
+        nets, rot_i, rot_n = rotation()
+    else:
+        nets = NETS
     seen, done, pending = load_state()
     with open(os.path.join(OUT, "pools.txt"), "a", encoding="utf-8") as out:
         if os.path.getsize(os.path.join(OUT, "pools.txt")) == 0:
             out.write("# P|net|addr|created|created_ts|discovered_ts|liq|fdv|price|dex|base|quote|m5 b,s,buyers,sellers|h1 b,s,buyers,sellers|vol_h1\n")
-        # validate network ids once (1 call)
-        js = api("/networks", {"page": 1})
-        ids = set((x.get("id") for x in ((js or {}).get("data") or [])))
-        if ids:
-            bad = [n for n in nets if n not in ids]
-            if bad:
-                print("networks not found on page 1 of /networks (may be on a later page):", bad)
         a = b = due = 0
         if "--stage-b-only" not in sys.argv:
             an = arg("--alert-nets", ",".join(ALERT_NETS)).split(",")
@@ -388,6 +486,12 @@ def main():
     text = "GT COLLECT v1.3 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d telegram_errors=%s" % (
         a, b, due, CALLS[0], sorted(set(TG_ERRORS))[:3])
     print(text)
+    if "--stage-a-only" in sys.argv:
+        if rot_n:
+            with open(os.path.join(OUT, "rotation.txt"), "w") as fh:
+                fh.write(str((rot_i + STATS["rotated"]) % rot_n))
+        status("DISCOVER %s\nother networks scanned this run=%d of %d, alerts sent=%d" % (
+            text, STATS["rotated"], rot_n, STATS["alerts"]))
     summ = os.environ.get("GITHUB_STEP_SUMMARY")
     if summ:
         with open(summ, "a", encoding="utf-8") as sf:
