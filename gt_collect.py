@@ -30,7 +30,8 @@ reached (cursor in data/gt/cursor.txt), so skipped/delayed GitHub runs do not lo
 
 Files (| separated) in data/gt/:
   pools.txt       P|net|addr|created_iso|created_ts|discovered_ts|liq|fdv|price|dex|base|quote|
-                    m5_buys|m5_sells|m5_buyers|m5_sellers|h1_buys|h1_sells|h1_buyers|h1_sellers|vol_h1
+                    m5_buys|m5_sells|m5_buyers|m5_sellers|h1_buys|h1_sells|h1_buyers|h1_sellers|vol_h1|real_liq
+                  (real_liq = 2 x quote-side money from DexScreener, -1 = unknown)
                   D|net|addr|done_ts|n_candles|liq_now|fdv_now|h24_buys|h24_sells|h24_buyers|h24_sellers|vol_h24
                   X|net|addr|reason                    (could not be completed, not retried)
   candles_YYYYMM.txt   C|net|addr|ts|open|high|low|close|volume_usd   (only minutes with volume)
@@ -335,10 +336,14 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
                     continue
                 seen.add(key)
                 m5, h1 = p["m5"], p["h1"]
+                dq = dex_quote_liq(net, p["addr"]) if time.time() - start < DISCOVER_BUDGET_S else None
+                real = dq[0] * 2 if dq else None
+                time.sleep(0.25)
                 out.write("|".join(["P", net, p["addr"], p["created"], str(p["created_ts"]),
                                     str(int(time.time())), "%.0f" % p["liq"], "%.0f" % p["fdv"], str(p["price"]),
                                     p["dex"], p["base"], p["quote"],
-                                    *[str(x) for x in m5], *[str(x) for x in h1], "%.0f" % p["vol_h1"]]) + "\n")
+                                    *[str(x) for x in m5], *[str(x) for x in h1], "%.0f" % p["vol_h1"],
+                                    "%.0f" % (real if real is not None else -1)]) + "\n")
                 new += 1
                 if alerts:
                     fresh = p["created_ts"] and time.time() - p["created_ts"] <= 1800
@@ -346,8 +351,6 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
                     if feed and "--feed-all" in sys.argv:
                         tg_send(feed, "new pool %s $%.0f %s" % (net, p["liq"], p["addr"]))
                     if fresh and tier(p["liq"]):
-                        dq = dex_quote_liq(net, p["addr"])
-                        real = dq[0] * 2 if dq else None
                         if tier(real if real is not None else p["liq"]):
                             txt = alert_text(p, net, goplus(net, tok), real)
                             if net in alert_nets or "%s/%s" % (net, p["dex"]) in approved:
