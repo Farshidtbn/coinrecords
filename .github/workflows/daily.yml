@@ -24,12 +24,22 @@ jobs:
         env:
           ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
         run: python3 v4_collect.py
+      - name: "Past checks (manual run only) - sandwich bots and honeypot simulation, 2024 sample"
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+        run: |
+          python3 past_checks.py bots || true
+          python3 past_checks.py honey || true
+      - name: Telegram channel history (optional)
+        if: always()
+        run: python3 tg_mentions.py
       - name: Save
         if: always()
         run: |
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          for p in data/v4 data/context data/gt/alert_markets.txt reports; do git add "$p" || true; done
+          for p in data/v4 data/context data/safety data/gt/alert_markets.txt reports; do git add "$p" || true; done
           git commit -m "daily lab" || echo "nothing to commit"
           git pull --rebase -X theirs || true
           git push || echo "nothing to push"
