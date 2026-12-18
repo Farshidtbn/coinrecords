@@ -6,24 +6,22 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: gt
+  group: gt-candles
   cancel-in-progress: false
 jobs:
-  candles:
+  run:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 28
     steps:
       - uses: actions/checkout@v4
-      - name: 24h candles and survivor snapshots for older pools
-        run: |
-          mkdir -p data/gt
-          python3 gt_collect.py --stage-b-only --max-calls 130
-      - name: Save data in repo
+      - name: 24h candles
+        run: python3 gt_collect.py --stage-b-only --max-calls 130
+      - name: Save
         if: always()
         run: |
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          git add data/gt/ || true
+          for p in data/gt; do git add "$p" || true; done
           git commit -m "gt candles" || echo "nothing to commit"
-          git pull --rebase || true
+          git pull --rebase -X theirs || true
           git push || echo "nothing to push"
