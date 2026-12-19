@@ -31,6 +31,11 @@ jobs:
         run: |
           python3 past_checks.py bots || true
           python3 past_checks.py honey || true
+      - name: Live sandwich measurement on our own discovered pools
+        if: always()
+        env:
+          ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+        run: python3 past_checks.py live || true
       - name: Telegram channel history (optional)
         if: always()
         run: python3 tg_mentions.py
