@@ -1,0 +1,11 @@
+COVERAGE: pools RECORDED per network per day, by liquidity tier (real money side x2 when known, else reported liquidity)
+Recorded is not created: gaps happen when more pools appear than we can read (see status.txt 'possible gaps').
+net | days | per day >=3k | >=5k | >=10k | >=20k | last seen (UTC)
+base | 5 | 81 | 74 | 71 | 67 | 12-16 16:00
+eth | 5 | 51 | 26 | 16 | 12 | 12-16 15:58
+bsc | 5 | 25 | 22 | 17 | 11 | 12-16 16:02
+solana | 5 | 13 | 10 | 8 | 4 | 12-16 16:04
+polygon_pos | 5 | 4 | 4 | 4 | 4 | 12-16 16:02
+arbitrum | 7 | 3 | 3 | 2 | 2 | 12-16 16:00
+optimism | 5 | 2 | 1 | 0 | 0 | 12-16 16:03
+avax | 3 | 3 | 0 | 0 | 0 | 12-16 02:07
