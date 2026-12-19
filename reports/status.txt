@@ -1,6 +1,6 @@
-2026-12-19 23:37 UTC
-DISCOVER GT COLLECT v1.3 new_pools_recorded=17 candles_done=0 due_total=0 calls=40 telegram_errors=[]
-other networks scanned this run=20 of 218, alerts sent=12, rate-limit answers (429)=14
-networks with possible gaps (page limit reached, all pools new): 1 solana
-ESTIMATED NEW POOLS PER DAY (this run): solana=28409, base=2508, bsc=1909, eth=140, ton=27, arbitrum=9
-runner IP (masked): 4.227.170.*
+2026-12-19 23:47 UTC
+DISCOVER GT COLLECT v1.3 new_pools_recorded=68 candles_done=0 due_total=0 calls=44 telegram_errors=['HTTP 429 Too Many Requests: retry after 16', 'HTTP 429 Too Many Requests: retry after 18', 'HTTP 429 Too Many Requests: retry after 20']
+other networks scanned this run=27 of 218, alerts sent=29, rate-limit answers (429)=10
+networks with possible gaps (page limit reached, all pools new): 3 base,bsc,solana
+ESTIMATED NEW POOLS PER DAY (this run): solana=13089, base=4062, bsc=2582, eth=134, x-layer=18, arbitrum=9, tron=4
+runner IP (masked): 48.217.102.*
