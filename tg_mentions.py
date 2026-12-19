@@ -127,16 +127,21 @@ def snowball(seeds, path):
     if os.path.exists(path):
         for ln in open(path, encoding="utf-8"):
             c = ln.strip().split("|")
-            if len(c) == 2:
-                known[c[0]] = c[1]
+            if len(c) >= 2:
+                known[c[0]] = "|".join(c[1:])
     todo = [n for n in sorted(FOUND) if n not in known and n not in {x.lower() for x in seeds}][:TEST_PER_RUN]
     for n in todo:
         h = fetch("https://t.me/s/" + n)
-        known[n] = "ok" if h and "tgme_widget_message" in h else "no"
+        if h and "tgme_widget_message" in h:
+            subs = re.search(r'counter_value">([^<]+)</span>\s*<span class="counter_type">subscribers', h)
+            title = re.search(r'tgme_channel_info_header_title"[^>]*>(?:<span[^>]*>)?([^<]+)', h)
+            known[n] = "ok|%s|%s" % (subs.group(1) if subs else "?", (title.group(1).strip() if title else "?").replace("|", "/")[:50])
+        else:
+            known[n] = "no"
         time.sleep(1.2)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("".join("%s|%s\n" % kv for kv in sorted(known.items())))
-    return [n for n, v in known.items() if v == "ok"]
+    return [n for n, v in known.items() if v.startswith("ok")]
 
 
 def selftest():
@@ -166,7 +171,7 @@ def main():
     out = os.path.join(DIR, "tg_mentions.txt")
     dpath = os.path.join(DIR, "tg_discovered.txt")
     if os.path.exists(dpath):          # channels found earlier by snowball (status ok)
-        chans += [x.split("|")[0] for x in open(dpath, encoding="utf-8") if x.strip().endswith("|ok")][:MAX_CHANNELS]
+        chans += [x.split("|")[0] for x in open(dpath, encoding="utf-8") if x.split("|")[1:2] == ["ok"]][:MAX_CHANNELS]
     res = {}
     allc = list(dict.fromkeys(chans))
     r = (int(time.time()) // 86400 * 37) % max(1, len(allc))      # rotate start so every channel gets its turn
