@@ -1,11 +1,15 @@
 COVERAGE: pools RECORDED per network per day, by liquidity tier (real money side x2 when known, else reported liquidity)
 Recorded is not created: gaps happen when more pools appear than we can read (see status.txt 'possible gaps').
 net | days | per day >=3k | >=5k | >=10k | >=20k | last seen (UTC)
-base | 5 | 81 | 74 | 71 | 67 | 12-16 16:00
-eth | 5 | 51 | 26 | 16 | 12 | 12-16 15:58
-bsc | 5 | 25 | 22 | 17 | 11 | 12-16 16:02
-solana | 5 | 13 | 10 | 8 | 4 | 12-16 16:04
-polygon_pos | 5 | 4 | 4 | 4 | 4 | 12-16 16:02
-arbitrum | 7 | 3 | 3 | 2 | 2 | 12-16 16:00
-optimism | 5 | 2 | 1 | 0 | 0 | 12-16 16:03
-avax | 3 | 3 | 0 | 0 | 0 | 12-16 02:07
+base | 6 | 72 | 64 | 61 | 57 | 12-19 17:01
+eth | 6 | 45 | 23 | 14 | 10 | 12-19 16:52
+bsc | 6 | 24 | 22 | 17 | 12 | 12-19 17:01
+solana | 6 | 13 | 9 | 7 | 4 | 12-19 17:01
+polygon_pos | 7 | 4 | 4 | 4 | 3 | 12-19 16:53
+arbitrum | 8 | 3 | 2 | 2 | 2 | 12-19 16:53
+optimism | 6 | 2 | 1 | 0 | 0 | 12-19 16:57
+avax | 5 | 2 | 0 | 0 | 0 | 12-19 16:53
+sui-network | 3 | 2 | 2 | 1 | 0 | 12-19 17:07
+cro | 3 | 1 | 1 | 0 | 0 | 12-19 16:54
+pulsechain | 1 | 1 | 1 | 1 | 1 | 12-19 17:07
+kaia | 1 | 1 | 1 | 1 | 1 | 12-19 17:03

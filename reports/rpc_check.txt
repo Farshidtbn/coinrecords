@@ -1,0 +1,4 @@
+RPC CHECK 2026-12-19 17:10 UTC - endpoint host: eth.drpc.org  (default keyless endpoint)
+latest block: OK, status=0, loss=0.6%
+old block 18000000 (archive): OK, status=0, loss=0.6%
+RESULT: USABLE (state override + archive work)
