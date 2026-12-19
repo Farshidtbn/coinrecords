@@ -33,12 +33,14 @@ jobs:
         run: |
           python3 past_checks.py bots || true
           python3 past_checks.py honey || true
-      - name: Own sell simulation on the 2024 sample (manual run only, needs ALCHEMY_RPC)
+      - name: Own sell simulation on the 2024 sample (manual run only; first tests the RPC, writes reports/rpc_check.txt)
         if: github.event_name == 'workflow_dispatch'
         env:
           ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
           ALCHEMY_RPC: ${{ secrets.ALCHEMY_RPC }}
-        run: python3 sell_sim.py past || true
+        run: |
+          python3 sell_sim.py check || true
+          python3 sell_sim.py past || true
       - name: Live sandwich measurement on our own discovered pools
         if: always()
         env:
