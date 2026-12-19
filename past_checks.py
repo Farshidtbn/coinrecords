@@ -2,7 +2,7 @@
 """past_checks.py v1 (stdlib). Two checks on the 2024 sample (fresh ATH alerts, liquidity >= 10k) -> reports/past_checks.txt
   bots  : sandwich-bot frequency in the first hour of each V2 pool, from Etherscan Swap logs (secret ETHERSCAN_API_KEY)
   honey : honeypot.is simulation TODAY for every token of the sample (keyless). Limits: dead pools give 'no data'.
-  python3 past_checks.py bots | honey | report | --selftest
+  python3 past_checks.py bots | honey | live | report | --selftest
 Raw results: data/safety/bots_2024.txt  data/safety/honeypot_2024.txt  (resumable, one line per pool/token)"""
 import json, os, sys, time, urllib.request
 from collections import defaultdict
@@ -10,6 +10,7 @@ from collections import defaultdict
 D = "data/safety"
 SWAP2 = "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822"
 BOT_FILE, HP_FILE, REPORT = D + "/bots_2024.txt", D + "/honeypot_2024.txt", "reports/past_checks.txt"
+LIVE_FILE = D + "/bots_live.txt"
 
 
 def sample():
@@ -94,6 +95,34 @@ def bots():
             fh.flush()
 
 
+def live(limit=40):
+    """Forward measurement: Ethereum V2 pools found by gt_collect, first hour of swaps (needs ETHERSCAN_API_KEY)."""
+    import etherscan_check as ec
+    os.makedirs(D, exist_ok=True)
+    have, now, todo = done(LIVE_FILE), time.time(), []
+    for ln in open("data/gt/pools.txt", encoding="utf-8"):
+        c = ln.rstrip("\n").split("|")
+        if c[0] == "P" and c[1] == "eth" and "v2" in c[9].lower() and c[2] not in have and len(c) > 6:
+            cts = int(c[4] or 0)
+            if cts and 2 * 3600 < now - cts < 30 * 3600 and float(c[6]) >= 8000:
+                todo.append((c[2], cts))
+    with open(LIVE_FILE, "a", encoding="utf-8") as fh:
+        for pool, cts in todo[:limit]:
+            try:
+                b0 = int(ec.call(dict(module="block", action="getblocknobytime", timestamp=cts - 30, closest="before"))["result"])
+                lg = ec.get_logs(pool, SWAP2, b0, b0 + 300, max_pages=3)
+                t0 = ec.eth_call(pool, "0x0dfe1681")
+                if not t0:
+                    fh.write("%s|no_token0\n" % pool); continue
+                q0 = ("0x" + t0[-40:]).lower() in {a.lower() for a in ec.QUOTES}
+                sw = parse_swaps(lg, q0)
+                v, pr = detect(sw)
+                fh.write("%s|ok|%d|%d|%d|%.4f\n" % (pool, len(sw), sum(1 for s in sw if s[5]), v, pr))
+            except Exception as e:
+                fh.write("%s|error_%s\n" % (pool, type(e).__name__))
+            fh.flush()
+
+
 def honey():
     os.makedirs(D, exist_ok=True)
     have = done(HP_FILE)
@@ -131,6 +160,14 @@ def report():
                   "buys=%d, buys inside a sandwich=%d (%.1f%%), bot profit total=%.2f ETH" % (bu, vic, 100 * vic / max(1, bu), pr),
                   "Use: for a $100 entry assume this share of fills is worse; STRESS fills in the exits report are the cost proxy."]
         L.append("skipped/errors: %d" % (sum(1 for _ in open(BOT_FILE)) - n))
+    if os.path.exists(LIVE_FILE):
+        ok = [ln.strip().split("|") for ln in open(LIVE_FILE) if "|ok|" in ln]
+        if ok:
+            bu = sum(int(c[3]) for c in ok); vic = sum(int(c[4]) for c in ok)
+            L += ["", "=== SANDWICH BOTS, LIVE (our own discovered Ethereum V2 pools, first hour) ===",
+                  "pools=%d, pools with >=1 sandwich=%d (%.0f%%), buys=%d, buys inside a sandwich=%d (%.1f%%), bot profit=%.2f ETH" % (
+                      len(ok), sum(1 for c in ok if int(c[4]) > 0), 100 * sum(1 for c in ok if int(c[4]) > 0) / len(ok),
+                      bu, vic, 100 * vic / max(1, bu), sum(float(c[5]) for c in ok))]
     if os.path.exists(HP_FILE):
         rows = [ln.strip().split("|") for ln in open(HP_FILE)]
         ok = [c for c in rows if len(c) > 5 and c[1] == "ok"]
@@ -159,6 +196,6 @@ def selftest():
 
 if __name__ == "__main__":
     a = sys.argv[1] if len(sys.argv) > 1 else ""
-    {"bots": bots, "honey": honey, "report": report}.get(a, selftest if a == "--selftest" else report)()
-    if a in ("bots", "honey"):
+    {"bots": bots, "honey": honey, "live": live, "report": report}.get(a, selftest if a == "--selftest" else report)()
+    if a in ("bots", "honey", "live"):
         report()
