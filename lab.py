@@ -86,6 +86,13 @@ def exits():
                 c = ln.split("|")
                 side[c[1]].append((int(c[2]), c[4] == "buy"))
     toks, posts = bt.load_chain(), bt.load_posts()
+    bad = set()                                   # tokens the own sell simulation flags at ENTRY (honeypot or loss >= 30%)
+    sp = "data/safety/sellsim_2024.txt"
+    if os.path.exists(sp):
+        for ln in open(sp):
+            c = ln.strip().split("|")
+            if len(c) >= 3 and (c[1] == "2" or (c[1] == "0" and c[2] and float(c[2]) >= 30)):
+                bad.add(c[0])
     by_pair, id_pair = defaultdict(list), {}
     for ln in open(bt.POSTS, encoding="utf-8"):
         c = ln.rstrip("\n").split("|")
@@ -118,6 +125,8 @@ def exits():
             buys = sum(1 for t, b in side.get(tok, []) if t <= ets and b)
             sold = any(not b for t, b in side.get(tok, []) if t <= ets)
             flt = [("all", True), ("buys>=10", buys >= 10), ("buys>=30", buys >= 30), ("has a seller", sold)]
+            if bad:
+                flt.append(("sell-sim ok", tok not in bad))
             for ex in EXITS:
                 for stress in (False, True):
                     r = trade(ets, ex, stress)
@@ -221,6 +230,33 @@ def paper():
     L += ["", "MARKETS APPROVED FOR MAIN-CHANNEL ALERTS (>=30 TRAIN and >=30 TEST trades, positive in BOTH halves even with STRESS fills): " + (", ".join(ok) or "none yet")]
     return L, "reports/paper_report.txt"
 
+def coverage():
+    """Pools per network per day by liquidity tier, from what our collector recorded (real money side when known)."""
+    import datetime
+    tiers = (3000, 5000, 10000, 20000)
+    day = defaultdict(lambda: [0, 0, 0, 0])
+    span = defaultdict(lambda: [10 ** 12, 0])
+    for ln in open("data/gt/pools.txt", encoding="utf-8"):
+        c = ln.rstrip("\n").split("|")
+        if c[0] != "P" or len(c) < 7:
+            continue
+        ts = int(c[4] or 0) or int(c[5])
+        eff = float(c[21]) if len(c) > 21 and c[21] not in ("", "-1") else float(c[6])
+        d = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime("%Y-%m-%d")
+        for i, t in enumerate(tiers):
+            day[(c[1], d)][i] += eff >= t
+        span[c[1]][0], span[c[1]][1] = min(span[c[1]][0], int(c[5])), max(span[c[1]][1], int(c[5]))
+    L = ["COVERAGE: pools RECORDED per network per day, by liquidity tier (real money side x2 when known, else reported liquidity)",
+         "Recorded is not created: gaps happen when more pools appear than we can read (see status.txt 'possible gaps').",
+         "net | days | per day >=3k | >=5k | >=10k | >=20k | last seen (UTC)"]
+    nets = sorted({k[0] for k in day}, key=lambda n: -sum(v[0] for k, v in day.items() if k[0] == n))
+    for n in nets:
+        ds = [v for k, v in day.items() if k[0] == n]
+        L.append("%s | %d | %s | %s" % (n, len(ds), " | ".join("%.0f" % (sum(v[i] for v in ds) / len(ds)) for i in range(4)),
+                                        datetime.datetime.fromtimestamp(span[n][1], datetime.timezone.utc).strftime("%m-%d %H:%M")))
+    return L, "reports/coverage_report.txt"
+
+
 def selftest():
     c = [(0, 1, 1, 1), (60, 2.2, 1.5, 2.0), (120, 2.0, 0.9, 1.0)]
     assert simulate(c, 0, EXITS[1]) == [(1.0, 1.0)]
@@ -234,7 +270,7 @@ if __name__ == "__main__":
     if "--selftest" in sys.argv:
         selftest()
     else:
-        L, out = exits() if "exits" in sys.argv else paper()
+        L, out = exits() if "exits" in sys.argv else coverage() if "coverage" in sys.argv else paper()
         os.makedirs("reports", exist_ok=True)
         open(out, "w", encoding="utf-8").write("\n".join(L) + "\n")
         print("\n".join(L[:60]))
