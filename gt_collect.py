@@ -60,7 +60,16 @@ ALERT_NETS = ["eth"]
 EXP_MIN_LIQ = 10000.0
 TG_ERRORS = []
 STATS = {"rotated": 0, "alerts": 0, "http429": 0}
+RATES = {}                 # estimated pools created per day, per network (from the age of the 20 newest)
 SAT = []                   # networks where the page limit was hit (coverage gap)
+
+
+def public_ip():
+    try:
+        with urllib.request.urlopen("https://api.ipify.org", timeout=10) as r:
+            return ".".join(r.read().decode().split(".")[:3]) + ".*"
+    except Exception:
+        return "unknown"
 
 
 def status(text):
@@ -214,6 +223,11 @@ def trap_notes(p, real_liq, safety):
         n.append("TRAP 2 - HONEYPOT suspicion: %d buyers, 0 sellers in 5 min" % p["m5"][2])
     if "honeypot=YES" in safety or "honeypot=YES" in safety.replace("(honeypot.is): ", "") or "cannot_sell_all=YES" in safety or "blacklist=YES" in safety:
         n.append("TRAP 2 - safety check says DO NOT BUY (honeypot / cannot sell / blacklist)")
+    if "SELL REVERTED" in safety:
+        n.append("TRAP 2 - OWN SIMULATION: SELL REVERTED = HONEYPOT, DO NOT BUY")
+    m2 = re.search(r"round trip loss ([0-9.]+)%", safety)
+    if m2 and float(m2.group(1)) >= 30:
+        n.append("TRAP 2 - own simulation: buying and selling back loses %s%%" % m2.group(1))
     m = re.search(r"sell_tax=([0-9.]+)%", safety)
     if m and float(m.group(1)) >= 30:
         n.append("TRAP 2 - SELL TAX %s%%: most of what you get back is taken" % m.group(1))
@@ -242,6 +256,17 @@ def honeypot_is(net, token):
             "YES" if hp else "no" if hp is not None else "?", "?" if bt is None else "%.1f" % bt, "?" if st is None else "%.1f" % st)
     except Exception:
         return "sell simulation: unavailable"
+
+
+def own_sim(net, token):
+    url = os.environ.get("ALCHEMY_RPC", "")
+    if net != "eth" or not url or not token:
+        return ""
+    try:
+        import sell_sim
+        return sell_sim.text(url, token)
+    except Exception:
+        return ""
 
 
 def tier(liq):
@@ -356,6 +381,10 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
                 break
             parsed = [parse_pool(it) for it in data]
             newest = max([x["created_ts"] for x in parsed] + [0])
+            if page == 1 and len(parsed) >= 10:                       # 20 newest pools span T seconds -> rate per day
+                ages = [x["created_ts"] for x in parsed if x["created_ts"]]
+                if ages:
+                    RATES[net] = len(ages) / max(60.0, time.time() - min(ages)) * 86400
             cursor_new = max(cursor_new, newest) if page > 1 else newest
             for p in parsed:
                 key = (net, p["addr"])
@@ -379,7 +408,7 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
                         tg_send(feed, "new pool %s $%.0f %s" % (net, p["liq"], p["addr"]))
                     if fresh and tier(p["liq"]):
                         if tier(real if real is not None else p["liq"]):
-                            txt = alert_text(p, net, goplus(net, tok) + "\n" + honeypot_is(net, tok), real)
+                            txt = alert_text(p, net, goplus(net, tok) + "\n" + honeypot_is(net, tok) + "\n" + own_sim(net, tok), real)
                             if net in alert_nets or "%s/%s" % (net, p["dex"]) in approved:
                                 if chat:
                                     sent += tg_send(chat, txt)
@@ -395,6 +424,10 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
         if cursor_new:
             cursor[net] = max(cursor_new, last)
     save_cursor(cursor)
+    if RATES:
+        with open(os.path.join(OUT, "rates.txt"), "a", encoding="utf-8") as fh:
+            for n_, r_ in RATES.items():
+                fh.write("R|%s|%d|%.0f\n" % (n_, time.time(), r_))
     STATS.update(rotated=rotated, alerts=sent)
     return new
 
@@ -566,8 +599,10 @@ def main():
         if rot_n:
             with open(os.path.join(OUT, "rotation.txt"), "w") as fh:
                 fh.write(str((rot_i + STATS["rotated"]) % rot_n))
-        status("DISCOVER %s\nother networks scanned this run=%d of %d, alerts sent=%d, rate-limit answers (429)=%d\nnetworks with possible gaps (page limit reached, all pools new): %d %s" % (
-            text, STATS["rotated"], rot_n, STATS["alerts"], STATS["http429"], len(SAT), ",".join(SAT[:15])))
+        status("DISCOVER %s\nother networks scanned this run=%d of %d, alerts sent=%d, rate-limit answers (429)=%d\nnetworks with possible gaps (page limit reached, all pools new): %d %s\n%s\nrunner IP (masked): %s" % (
+            text, STATS["rotated"], rot_n, STATS["alerts"], STATS["http429"], len(SAT), ",".join(SAT[:15]),
+            "ESTIMATED NEW POOLS PER DAY (this run): " + ", ".join("%s=%d" % kv for kv in sorted(RATES.items(), key=lambda kv: -kv[1])[:12]),
+            public_ip()))
     summ = os.environ.get("GITHUB_STEP_SUMMARY")
     if summ:
         with open(summ, "a", encoding="utf-8") as sf:
