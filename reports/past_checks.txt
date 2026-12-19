@@ -8,6 +8,9 @@ bot profit: strict=913.62 ETH, loose=1178.81 ETH (loose is inflated)
 Reality is between the two. For a $100 entry assume the STRICT share of fills is worse; STRESS fills in the exits report are the cost proxy.
 skipped/errors: 0
 
+=== SANDWICH BOTS, LIVE (our own discovered Ethereum V2/V3/V4 pools, first hour) ===
+pools=16; pools with a sandwich: loose=0 strict=0; buys=1299; buys inside a sandwich: strict=0.0% loose=0.0%
+
 === OWN SELL SIMULATION (V2 tokens, eth_call at the block of entry +5 min and of exit +4 h) ===
 tokens=298, honeypot at ENTRY=15, loss>=30% at entry=42, sellable at entry but SELL BLOCKED at exit (became a trap)=0, no V2 route (inconclusive)=8
 meaning: an entry the bot cannot sell back is a total loss that a price-only backtest hides.
