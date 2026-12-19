@@ -60,6 +60,7 @@ ALERT_NETS = ["eth"]
 EXP_MIN_LIQ = 10000.0
 TG_ERRORS = []
 STATS = {"rotated": 0, "alerts": 0, "http429": 0}
+SAT = []                   # networks where the page limit was hit (coverage gap)
 
 
 def status(text):
@@ -341,6 +342,7 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
     feed = os.environ.get("TELEGRAM_FEED_CHAT_ID", "")
     sent = 0
     start, rotated = time.time(), 0
+    SAT.clear()
     for net in nets:
         if time.time() - start > DISCOVER_BUDGET_S:
             break
@@ -387,6 +389,9 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
             oldest = min([x["created_ts"] for x in parsed if x["created_ts"]] + [10 ** 12])
             if last and oldest <= last:
                 break            # reached pools already covered by the previous run
+        else:
+            if last:
+                SAT.append(net)  # last page was still all new: pools between runs may have been missed
         if cursor_new:
             cursor[net] = max(cursor_new, last)
     save_cursor(cursor)
@@ -561,8 +566,8 @@ def main():
         if rot_n:
             with open(os.path.join(OUT, "rotation.txt"), "w") as fh:
                 fh.write(str((rot_i + STATS["rotated"]) % rot_n))
-        status("DISCOVER %s\nother networks scanned this run=%d of %d, alerts sent=%d, rate-limit answers (429)=%d" % (
-            text, STATS["rotated"], rot_n, STATS["alerts"], STATS["http429"]))
+        status("DISCOVER %s\nother networks scanned this run=%d of %d, alerts sent=%d, rate-limit answers (429)=%d\nnetworks with possible gaps (page limit reached, all pools new): %d %s" % (
+            text, STATS["rotated"], rot_n, STATS["alerts"], STATS["http429"], len(SAT), ",".join(SAT[:15])))
     summ = os.environ.get("GITHUB_STEP_SUMMARY")
     if summ:
         with open(summ, "a", encoding="utf-8") as sf:
