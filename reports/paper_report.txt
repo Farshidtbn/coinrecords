@@ -1,10 +1,10 @@
 PAPER TRADING PER MARKET (lab.py v1) - $100 per trade, entry = first trade after OUR discovery
-usable pools=34 (candles exist for 432). Pool price only: V4/launchpad depth is NOT modelled.
+usable pools=42 (candles exist for 463). Pool price only: V4/launchpad depth is NOT modelled.
 A market needs >=30 TRAIN and TEST trades before its numbers mean anything.
 SOURCE: our own live collector (data/gt), not the old channel.
 TRAPS TO REMEMBER: (1) 'liquidity' can be fake on launchpads/V4; (2) honeypot: buying works, selling does not; (3) huge FDV vs liquidity; (4) creator can pull liquidity/raise tax; (5) bots sandwich buys, real fill is worse than any chart; (6) one bull-market sample is not proof.
 
-trades per market: bsc/pancakeswap_v2=15, base/uniswap-v2-base=10, base/uniswap-v4-base=7, bsc/pancakeswap-v3-bsc=1, eth/uniswap-v4-ethereum=1
+trades per market: bsc/pancakeswap_v2=19, base/uniswap-v2-base=11, base/uniswap-v4-base=8, eth/uniswap_v2=2, bsc/pancakeswap-v3-bsc=1, eth/uniswap-v4-ethereum=1
 
 === bsc/pancakeswap_v2 (TOO FEW TRADES - information only) ===
 configs=30, positive cap10x PnL in BOTH halves=0
@@ -33,68 +33,68 @@ configs=30, positive cap10x PnL in BOTH halves=0
     TRAIN n=7 win=57% median=+0% mean=-31% PnL=-214$ robustPnL=-234$ cap10xPnL=-214$ rug=29%
     TEST  n=6 win=67% median=+14% mean=-3% PnL=-19$ robustPnL=-55$ cap10xPnL=-19$ rug=17%
  9. bsc/pancakeswap_v2 | normal | liq>=8000 exit trail50
-    TRAIN n=9 win=56% median=+4% mean=-30% PnL=-272$ robustPnL=-296$ cap10xPnL=-272$ rug=33%
-    TEST  n=6 win=83% median=+12% mean=-2% PnL=-10$ robustPnL=-51$ cap10xPnL=-10$ rug=17%
+    TRAIN n=11 win=55% median=+3% mean=-25% PnL=-271$ robustPnL=-296$ cap10xPnL=-271$ rug=27%
+    TEST  n=8 win=62% median=+12% mean=-12% PnL=-97$ robustPnL=-138$ cap10xPnL=-97$ rug=25%
 10. bsc/pancakeswap_v2 | normal | liq>=8000 exit ladder 1/3@+50 1/3@+200 rest trail50
-    TRAIN n=9 win=56% median=+4% mean=-30% PnL=-272$ robustPnL=-296$ cap10xPnL=-272$ rug=33%
-    TEST  n=6 win=83% median=+12% mean=-2% PnL=-10$ robustPnL=-51$ cap10xPnL=-10$ rug=17%
+    TRAIN n=11 win=55% median=+3% mean=-25% PnL=-271$ robustPnL=-296$ cap10xPnL=-271$ rug=27%
+    TEST  n=8 win=62% median=+12% mean=-12% PnL=-97$ robustPnL=-138$ cap10xPnL=-97$ rug=25%
 11. bsc/pancakeswap_v2 | normal | liq>=8000 exit half@+100 rest trail50
-    TRAIN n=9 win=56% median=+4% mean=-30% PnL=-272$ robustPnL=-296$ cap10xPnL=-272$ rug=33%
-    TEST  n=6 win=83% median=+12% mean=-2% PnL=-10$ robustPnL=-51$ cap10xPnL=-10$ rug=17%
+    TRAIN n=11 win=55% median=+3% mean=-25% PnL=-271$ robustPnL=-296$ cap10xPnL=-271$ rug=27%
+    TEST  n=8 win=62% median=+12% mean=-12% PnL=-97$ robustPnL=-138$ cap10xPnL=-97$ rug=25%
 12. bsc/pancakeswap_v2 | normal | liq>=8000 exit dyn trail 50/30/20
-    TRAIN n=9 win=56% median=+4% mean=-30% PnL=-272$ robustPnL=-296$ cap10xPnL=-272$ rug=33%
-    TEST  n=6 win=83% median=+12% mean=-2% PnL=-10$ robustPnL=-51$ cap10xPnL=-10$ rug=17%
+    TRAIN n=11 win=55% median=+3% mean=-25% PnL=-271$ robustPnL=-296$ cap10xPnL=-271$ rug=27%
+    TEST  n=8 win=62% median=+12% mean=-12% PnL=-97$ robustPnL=-138$ cap10xPnL=-97$ rug=25%
 13. bsc/pancakeswap_v2 | normal | liq>=20000 exit trail50
-    TRAIN n=9 win=56% median=+4% mean=-30% PnL=-272$ robustPnL=-296$ cap10xPnL=-272$ rug=33%
-    TEST  n=6 win=83% median=+12% mean=-2% PnL=-10$ robustPnL=-51$ cap10xPnL=-10$ rug=17%
+    TRAIN n=11 win=55% median=+3% mean=-25% PnL=-271$ robustPnL=-296$ cap10xPnL=-271$ rug=27%
+    TEST  n=8 win=62% median=+12% mean=-12% PnL=-97$ robustPnL=-138$ cap10xPnL=-97$ rug=25%
 14. bsc/pancakeswap_v2 | normal | liq>=20000 exit ladder 1/3@+50 1/3@+200 rest trail50
-    TRAIN n=9 win=56% median=+4% mean=-30% PnL=-272$ robustPnL=-296$ cap10xPnL=-272$ rug=33%
-    TEST  n=6 win=83% median=+12% mean=-2% PnL=-10$ robustPnL=-51$ cap10xPnL=-10$ rug=17%
+    TRAIN n=11 win=55% median=+3% mean=-25% PnL=-271$ robustPnL=-296$ cap10xPnL=-271$ rug=27%
+    TEST  n=8 win=62% median=+12% mean=-12% PnL=-97$ robustPnL=-138$ cap10xPnL=-97$ rug=25%
 15. bsc/pancakeswap_v2 | normal | liq>=20000 exit half@+100 rest trail50
-    TRAIN n=9 win=56% median=+4% mean=-30% PnL=-272$ robustPnL=-296$ cap10xPnL=-272$ rug=33%
-    TEST  n=6 win=83% median=+12% mean=-2% PnL=-10$ robustPnL=-51$ cap10xPnL=-10$ rug=17%
+    TRAIN n=11 win=55% median=+3% mean=-25% PnL=-271$ robustPnL=-296$ cap10xPnL=-271$ rug=27%
+    TEST  n=8 win=62% median=+12% mean=-12% PnL=-97$ robustPnL=-138$ cap10xPnL=-97$ rug=25%
 16. bsc/pancakeswap_v2 | normal | liq>=20000 exit dyn trail 50/30/20
-    TRAIN n=9 win=56% median=+4% mean=-30% PnL=-272$ robustPnL=-296$ cap10xPnL=-272$ rug=33%
-    TEST  n=6 win=83% median=+12% mean=-2% PnL=-10$ robustPnL=-51$ cap10xPnL=-10$ rug=17%
+    TRAIN n=11 win=55% median=+3% mean=-25% PnL=-271$ robustPnL=-296$ cap10xPnL=-271$ rug=27%
+    TEST  n=8 win=62% median=+12% mean=-12% PnL=-97$ robustPnL=-138$ cap10xPnL=-97$ rug=25%
 17. bsc/pancakeswap_v2 | STRESS | liq>=8000 exit trail50
-    TRAIN n=9 win=56% median=+0% mean=-33% PnL=-299$ robustPnL=-319$ cap10xPnL=-299$ rug=33%
-    TEST  n=6 win=50% median=+6% mean=-7% PnL=-40$ robustPnL=-76$ cap10xPnL=-40$ rug=17%
+    TRAIN n=11 win=45% median=-1% mean=-36% PnL=-401$ robustPnL=-421$ cap10xPnL=-401$ rug=36%
+    TEST  n=8 win=50% median=+4% mean=-28% PnL=-227$ robustPnL=-263$ cap10xPnL=-227$ rug=38%
 18. bsc/pancakeswap_v2 | STRESS | liq>=8000 exit ladder 1/3@+50 1/3@+200 rest trail50
-    TRAIN n=9 win=56% median=+0% mean=-33% PnL=-299$ robustPnL=-319$ cap10xPnL=-299$ rug=33%
-    TEST  n=6 win=50% median=+6% mean=-7% PnL=-40$ robustPnL=-76$ cap10xPnL=-40$ rug=17%
+    TRAIN n=11 win=45% median=-1% mean=-36% PnL=-401$ robustPnL=-421$ cap10xPnL=-401$ rug=36%
+    TEST  n=8 win=50% median=+4% mean=-28% PnL=-227$ robustPnL=-263$ cap10xPnL=-227$ rug=38%
 19. bsc/pancakeswap_v2 | STRESS | liq>=8000 exit half@+100 rest trail50
-    TRAIN n=9 win=56% median=+0% mean=-33% PnL=-299$ robustPnL=-319$ cap10xPnL=-299$ rug=33%
-    TEST  n=6 win=50% median=+6% mean=-7% PnL=-40$ robustPnL=-76$ cap10xPnL=-40$ rug=17%
+    TRAIN n=11 win=45% median=-1% mean=-36% PnL=-401$ robustPnL=-421$ cap10xPnL=-401$ rug=36%
+    TEST  n=8 win=50% median=+4% mean=-28% PnL=-227$ robustPnL=-263$ cap10xPnL=-227$ rug=38%
 20. bsc/pancakeswap_v2 | STRESS | liq>=8000 exit dyn trail 50/30/20
-    TRAIN n=9 win=56% median=+0% mean=-33% PnL=-299$ robustPnL=-319$ cap10xPnL=-299$ rug=33%
-    TEST  n=6 win=50% median=+6% mean=-7% PnL=-40$ robustPnL=-76$ cap10xPnL=-40$ rug=17%
+    TRAIN n=11 win=45% median=-1% mean=-36% PnL=-401$ robustPnL=-421$ cap10xPnL=-401$ rug=36%
+    TEST  n=8 win=50% median=+4% mean=-28% PnL=-227$ robustPnL=-263$ cap10xPnL=-227$ rug=38%
 
 === base/uniswap-v2-base (TOO FEW TRADES - information only) ===
 configs=30, positive cap10x PnL in BOTH halves=24
  1. base/uniswap-v2-base | normal | liq>=8000 exit trail50
     TRAIN n=6 win=50% median=+4% mean=+8% PnL=+50$ robustPnL=+20$ cap10xPnL=+50$ rug=0%
-    TEST  n=4 win=100% median=+16% mean=+12% PnL=+49$ robustPnL=+32$ cap10xPnL=+49$ rug=0%
+    TEST  n=5 win=100% median=+17% mean=+221% PnL=+1104$ robustPnL=+49$ cap10xPnL=+1049$ rug=0%
  2. base/uniswap-v2-base | normal | liq>=8000 exit ladder 1/3@+50 1/3@+200 rest trail50
     TRAIN n=6 win=50% median=+4% mean=+8% PnL=+50$ robustPnL=+20$ cap10xPnL=+50$ rug=0%
-    TEST  n=4 win=100% median=+16% mean=+12% PnL=+49$ robustPnL=+32$ cap10xPnL=+49$ rug=0%
+    TEST  n=5 win=100% median=+17% mean=+96% PnL=+480$ robustPnL=+49$ cap10xPnL=+480$ rug=0%
  3. base/uniswap-v2-base | normal | liq>=8000 exit half@+100 rest trail50
     TRAIN n=6 win=50% median=+4% mean=+8% PnL=+50$ robustPnL=+20$ cap10xPnL=+50$ rug=0%
-    TEST  n=4 win=100% median=+16% mean=+12% PnL=+49$ robustPnL=+32$ cap10xPnL=+49$ rug=0%
+    TEST  n=5 win=100% median=+17% mean=+125% PnL=+624$ robustPnL=+49$ cap10xPnL=+624$ rug=0%
  4. base/uniswap-v2-base | normal | liq>=8000 exit dyn trail 50/30/20
     TRAIN n=6 win=50% median=+4% mean=+8% PnL=+50$ robustPnL=+20$ cap10xPnL=+50$ rug=0%
-    TEST  n=4 win=100% median=+16% mean=+12% PnL=+49$ robustPnL=+32$ cap10xPnL=+49$ rug=0%
+    TEST  n=5 win=100% median=+17% mean=+25% PnL=+127$ robustPnL=+49$ cap10xPnL=+127$ rug=0%
  5. base/uniswap-v2-base | normal | liq>=20000 exit trail50
     TRAIN n=6 win=50% median=+4% mean=+8% PnL=+50$ robustPnL=+20$ cap10xPnL=+50$ rug=0%
-    TEST  n=4 win=100% median=+16% mean=+12% PnL=+49$ robustPnL=+32$ cap10xPnL=+49$ rug=0%
+    TEST  n=5 win=100% median=+17% mean=+221% PnL=+1104$ robustPnL=+49$ cap10xPnL=+1049$ rug=0%
  6. base/uniswap-v2-base | normal | liq>=20000 exit ladder 1/3@+50 1/3@+200 rest trail50
     TRAIN n=6 win=50% median=+4% mean=+8% PnL=+50$ robustPnL=+20$ cap10xPnL=+50$ rug=0%
-    TEST  n=4 win=100% median=+16% mean=+12% PnL=+49$ robustPnL=+32$ cap10xPnL=+49$ rug=0%
+    TEST  n=5 win=100% median=+17% mean=+96% PnL=+480$ robustPnL=+49$ cap10xPnL=+480$ rug=0%
  7. base/uniswap-v2-base | normal | liq>=20000 exit half@+100 rest trail50
     TRAIN n=6 win=50% median=+4% mean=+8% PnL=+50$ robustPnL=+20$ cap10xPnL=+50$ rug=0%
-    TEST  n=4 win=100% median=+16% mean=+12% PnL=+49$ robustPnL=+32$ cap10xPnL=+49$ rug=0%
+    TEST  n=5 win=100% median=+17% mean=+125% PnL=+624$ robustPnL=+49$ cap10xPnL=+624$ rug=0%
  8. base/uniswap-v2-base | normal | liq>=20000 exit dyn trail 50/30/20
     TRAIN n=6 win=50% median=+4% mean=+8% PnL=+50$ robustPnL=+20$ cap10xPnL=+50$ rug=0%
-    TEST  n=4 win=100% median=+16% mean=+12% PnL=+49$ robustPnL=+32$ cap10xPnL=+49$ rug=0%
+    TEST  n=5 win=100% median=+17% mean=+25% PnL=+127$ robustPnL=+49$ cap10xPnL=+127$ rug=0%
  9. base/uniswap-v2-base | normal | liq>=50000 exit trail50
     TRAIN n=6 win=50% median=+4% mean=+8% PnL=+50$ robustPnL=+20$ cap10xPnL=+50$ rug=0%
     TEST  n=4 win=100% median=+16% mean=+12% PnL=+49$ robustPnL=+32$ cap10xPnL=+49$ rug=0%
@@ -109,27 +109,90 @@ configs=30, positive cap10x PnL in BOTH halves=24
     TEST  n=4 win=100% median=+16% mean=+12% PnL=+49$ robustPnL=+32$ cap10xPnL=+49$ rug=0%
 13. base/uniswap-v2-base | STRESS | liq>=8000 exit trail50
     TRAIN n=6 win=50% median=+1% mean=+5% PnL=+30$ robustPnL=+3$ cap10xPnL=+30$ rug=0%
-    TEST  n=4 win=75% median=+13% mean=+9% PnL=+38$ robustPnL=+23$ cap10xPnL=+38$ rug=0%
+    TEST  n=5 win=80% median=+13% mean=+214% PnL=+1069$ robustPnL=+38$ cap10xPnL=+1038$ rug=0%
 14. base/uniswap-v2-base | STRESS | liq>=8000 exit ladder 1/3@+50 1/3@+200 rest trail50
     TRAIN n=6 win=50% median=+1% mean=+5% PnL=+30$ robustPnL=+3$ cap10xPnL=+30$ rug=0%
-    TEST  n=4 win=75% median=+13% mean=+9% PnL=+38$ robustPnL=+23$ cap10xPnL=+38$ rug=0%
+    TEST  n=5 win=80% median=+13% mean=+91% PnL=+455$ robustPnL=+38$ cap10xPnL=+455$ rug=0%
 15. base/uniswap-v2-base | STRESS | liq>=8000 exit half@+100 rest trail50
     TRAIN n=6 win=50% median=+1% mean=+5% PnL=+30$ robustPnL=+3$ cap10xPnL=+30$ rug=0%
-    TEST  n=4 win=75% median=+13% mean=+9% PnL=+38$ robustPnL=+23$ cap10xPnL=+38$ rug=0%
+    TEST  n=5 win=80% median=+13% mean=+119% PnL=+596$ robustPnL=+38$ cap10xPnL=+596$ rug=0%
 16. base/uniswap-v2-base | STRESS | liq>=8000 exit dyn trail 50/30/20
     TRAIN n=6 win=50% median=+1% mean=+5% PnL=+30$ robustPnL=+3$ cap10xPnL=+30$ rug=0%
-    TEST  n=4 win=75% median=+13% mean=+9% PnL=+38$ robustPnL=+23$ cap10xPnL=+38$ rug=0%
+    TEST  n=5 win=80% median=+13% mean=+22% PnL=+112$ robustPnL=+38$ cap10xPnL=+112$ rug=0%
 17. base/uniswap-v2-base | STRESS | liq>=20000 exit trail50
     TRAIN n=6 win=50% median=+1% mean=+5% PnL=+30$ robustPnL=+3$ cap10xPnL=+30$ rug=0%
-    TEST  n=4 win=75% median=+13% mean=+9% PnL=+38$ robustPnL=+23$ cap10xPnL=+38$ rug=0%
+    TEST  n=5 win=80% median=+13% mean=+214% PnL=+1069$ robustPnL=+38$ cap10xPnL=+1038$ rug=0%
 18. base/uniswap-v2-base | STRESS | liq>=20000 exit ladder 1/3@+50 1/3@+200 rest trail50
     TRAIN n=6 win=50% median=+1% mean=+5% PnL=+30$ robustPnL=+3$ cap10xPnL=+30$ rug=0%
-    TEST  n=4 win=75% median=+13% mean=+9% PnL=+38$ robustPnL=+23$ cap10xPnL=+38$ rug=0%
+    TEST  n=5 win=80% median=+13% mean=+91% PnL=+455$ robustPnL=+38$ cap10xPnL=+455$ rug=0%
 19. base/uniswap-v2-base | STRESS | liq>=20000 exit half@+100 rest trail50
     TRAIN n=6 win=50% median=+1% mean=+5% PnL=+30$ robustPnL=+3$ cap10xPnL=+30$ rug=0%
-    TEST  n=4 win=75% median=+13% mean=+9% PnL=+38$ robustPnL=+23$ cap10xPnL=+38$ rug=0%
+    TEST  n=5 win=80% median=+13% mean=+119% PnL=+596$ robustPnL=+38$ cap10xPnL=+596$ rug=0%
 20. base/uniswap-v2-base | STRESS | liq>=20000 exit dyn trail 50/30/20
     TRAIN n=6 win=50% median=+1% mean=+5% PnL=+30$ robustPnL=+3$ cap10xPnL=+30$ rug=0%
-    TEST  n=4 win=75% median=+13% mean=+9% PnL=+38$ robustPnL=+23$ cap10xPnL=+38$ rug=0%
+    TEST  n=5 win=80% median=+13% mean=+22% PnL=+112$ robustPnL=+38$ cap10xPnL=+112$ rug=0%
+
+=== base/uniswap-v4-base (TOO FEW TRADES - information only) ===
+configs=20, positive cap10x PnL in BOTH halves=0
+ 1. base/uniswap-v4-base | normal | liq>=8000 exit trail50
+    TRAIN n=4 win=0% median=-101% mean=-76% PnL=-304$ robustPnL=-302$ cap10xPnL=-304$ rug=75%
+    TEST  n=4 win=50% median=+22% mean=+26% PnL=+103$ robustPnL=-57$ cap10xPnL=+103$ rug=25%
+ 2. base/uniswap-v4-base | normal | liq>=8000 exit ladder 1/3@+50 1/3@+200 rest trail50
+    TRAIN n=4 win=0% median=-101% mean=-76% PnL=-304$ robustPnL=-302$ cap10xPnL=-304$ rug=75%
+    TEST  n=4 win=50% median=+22% mean=+16% PnL=+64$ robustPnL=-57$ cap10xPnL=+64$ rug=25%
+ 3. base/uniswap-v4-base | normal | liq>=8000 exit half@+100 rest trail50
+    TRAIN n=4 win=0% median=-101% mean=-76% PnL=-304$ robustPnL=-302$ cap10xPnL=-304$ rug=75%
+    TEST  n=4 win=50% median=+22% mean=+18% PnL=+70$ robustPnL=-57$ cap10xPnL=+70$ rug=25%
+ 4. base/uniswap-v4-base | normal | liq>=8000 exit dyn trail 50/30/20
+    TRAIN n=4 win=0% median=-101% mean=-76% PnL=-304$ robustPnL=-302$ cap10xPnL=-304$ rug=75%
+    TEST  n=4 win=50% median=+22% mean=+26% PnL=+103$ robustPnL=-57$ cap10xPnL=+103$ rug=25%
+ 5. base/uniswap-v4-base | normal | liq>=20000 exit trail50
+    TRAIN n=4 win=0% median=-101% mean=-76% PnL=-304$ robustPnL=-302$ cap10xPnL=-304$ rug=75%
+    TEST  n=4 win=50% median=+22% mean=+26% PnL=+103$ robustPnL=-57$ cap10xPnL=+103$ rug=25%
+ 6. base/uniswap-v4-base | normal | liq>=20000 exit ladder 1/3@+50 1/3@+200 rest trail50
+    TRAIN n=4 win=0% median=-101% mean=-76% PnL=-304$ robustPnL=-302$ cap10xPnL=-304$ rug=75%
+    TEST  n=4 win=50% median=+22% mean=+16% PnL=+64$ robustPnL=-57$ cap10xPnL=+64$ rug=25%
+ 7. base/uniswap-v4-base | normal | liq>=20000 exit half@+100 rest trail50
+    TRAIN n=4 win=0% median=-101% mean=-76% PnL=-304$ robustPnL=-302$ cap10xPnL=-304$ rug=75%
+    TEST  n=4 win=50% median=+22% mean=+18% PnL=+70$ robustPnL=-57$ cap10xPnL=+70$ rug=25%
+ 8. base/uniswap-v4-base | normal | liq>=20000 exit dyn trail 50/30/20
+    TRAIN n=4 win=0% median=-101% mean=-76% PnL=-304$ robustPnL=-302$ cap10xPnL=-304$ rug=75%
+    TEST  n=4 win=50% median=+22% mean=+26% PnL=+103$ robustPnL=-57$ cap10xPnL=+103$ rug=25%
+ 9. base/uniswap-v4-base | STRESS | liq>=8000 exit trail50
+    TRAIN n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
+    TEST  n=4 win=50% median=-38% mean=-6% PnL=-24$ robustPnL=-176$ cap10xPnL=-24$ rug=50%
+10. base/uniswap-v4-base | STRESS | liq>=8000 exit ladder 1/3@+50 1/3@+200 rest trail50
+    TRAIN n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
+    TEST  n=4 win=50% median=-38% mean=-16% PnL=-63$ robustPnL=-176$ cap10xPnL=-63$ rug=50%
+11. base/uniswap-v4-base | STRESS | liq>=8000 exit half@+100 rest trail50
+    TRAIN n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
+    TEST  n=4 win=50% median=-38% mean=-15% PnL=-62$ robustPnL=-176$ cap10xPnL=-62$ rug=50%
+12. base/uniswap-v4-base | STRESS | liq>=8000 exit dyn trail 50/30/20
+    TRAIN n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
+    TEST  n=4 win=50% median=-38% mean=-6% PnL=-24$ robustPnL=-176$ cap10xPnL=-24$ rug=50%
+13. base/uniswap-v4-base | STRESS | liq>=20000 exit trail50
+    TRAIN n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
+    TEST  n=4 win=50% median=-38% mean=-6% PnL=-24$ robustPnL=-176$ cap10xPnL=-24$ rug=50%
+14. base/uniswap-v4-base | STRESS | liq>=20000 exit ladder 1/3@+50 1/3@+200 rest trail50
+    TRAIN n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
+    TEST  n=4 win=50% median=-38% mean=-16% PnL=-63$ robustPnL=-176$ cap10xPnL=-63$ rug=50%
+15. base/uniswap-v4-base | STRESS | liq>=20000 exit half@+100 rest trail50
+    TRAIN n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
+    TEST  n=4 win=50% median=-38% mean=-15% PnL=-62$ robustPnL=-176$ cap10xPnL=-62$ rug=50%
+16. base/uniswap-v4-base | STRESS | liq>=20000 exit dyn trail 50/30/20
+    TRAIN n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
+    TEST  n=4 win=50% median=-38% mean=-6% PnL=-24$ robustPnL=-176$ cap10xPnL=-24$ rug=50%
+17. base/uniswap-v4-base | normal | liq>=8000 exit hold4h
+    TRAIN n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
+    TEST  n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
+18. base/uniswap-v4-base | STRESS | liq>=8000 exit hold4h
+    TRAIN n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
+    TEST  n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
+19. base/uniswap-v4-base | normal | liq>=20000 exit hold4h
+    TRAIN n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
+    TEST  n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
+20. base/uniswap-v4-base | STRESS | liq>=20000 exit hold4h
+    TRAIN n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
+    TEST  n=4 win=0% median=-101% mean=-101% PnL=-402$ robustPnL=-302$ cap10xPnL=-402$ rug=100%
 
 MARKETS APPROVED FOR MAIN-CHANNEL ALERTS (>=30 TRAIN and >=30 TEST trades, positive in BOTH halves even with STRESS fills): none yet

@@ -1,28 +1,28 @@
 COVERAGE: pools RECORDED per network per day, by liquidity tier (real money side x2 when known, else reported liquidity)
 Recorded is not created: gaps happen when more pools appear than we can read (see status.txt 'possible gaps').
 net | days | per day >=3k | >=5k | >=10k | >=20k | last seen (UTC)
-base | 7 | 153 | 129 | 109 | 98 | 12-20 04:51
-bsc | 7 | 100 | 98 | 78 | 57 | 12-20 04:51
-eth | 7 | 46 | 25 | 14 | 10 | 12-20 04:50
-solana | 7 | 42 | 26 | 21 | 9 | 12-20 04:51
-ink | 2 | 54 | 32 | 4 | 1 | 12-20 04:57
-elysium | 2 | 46 | 2 | 0 | 0 | 12-20 04:16
-robinhood | 2 | 40 | 30 | 26 | 22 | 12-20 04:07
+base | 7 | 203 | 172 | 141 | 123 | 12-20 12:11
+bsc | 7 | 158 | 154 | 123 | 89 | 12-20 12:11
+solana | 7 | 121 | 82 | 66 | 37 | 12-20 12:13
+eth | 7 | 50 | 29 | 16 | 11 | 12-20 12:10
+ink | 2 | 67 | 37 | 4 | 1 | 12-20 11:25
+robinhood | 2 | 60 | 48 | 40 | 34 | 12-20 12:14
+elysium | 2 | 56 | 2 | 0 | 0 | 12-20 12:17
 arbitrum | 9 | 3 | 2 | 2 | 2 | 12-19 23:02
+near | 3 | 9 | 9 | 9 | 9 | 12-20 09:46
 polygon_pos | 7 | 4 | 4 | 4 | 3 | 12-19 19:24
-near | 3 | 8 | 8 | 8 | 8 | 12-20 03:52
+x-layer | 2 | 6 | 4 | 4 | 0 | 12-20 11:07
 avax | 5 | 2 | 0 | 0 | 0 | 12-19 16:53
 optimism | 6 | 2 | 1 | 0 | 0 | 12-19 16:57
-sui-network | 3 | 2 | 2 | 1 | 0 | 12-19 18:26
-x-layer | 2 | 2 | 2 | 2 | 0 | 12-20 04:45
-anubis | 2 | 2 | 2 | 1 | 1 | 12-19 18:03
+sui-network | 4 | 2 | 2 | 1 | 0 | 12-20 08:54
+anubis | 3 | 2 | 1 | 1 | 1 | 12-20 06:42
 cro | 3 | 1 | 1 | 0 | 0 | 12-19 16:54
+bittensor | 3 | 1 | 1 | 1 | 1 | 12-20 11:36
 stable | 1 | 2 | 1 | 1 | 1 | 12-19 18:05
 arc | 2 | 1 | 1 | 0 | 0 | 12-19 18:05
 unichain | 2 | 1 | 1 | 1 | 0 | 12-19 17:37
-bittensor | 2 | 1 | 1 | 1 | 1 | 12-19 20:12
-pulsechain | 1 | 1 | 1 | 1 | 1 | 12-19 17:07
-cardano | 1 | 1 | 1 | 1 | 1 | 12-19 17:34
 hyperevm | 1 | 1 | 1 | 0 | 0 | 12-19 17:42
+pulsechain | 1 | 1 | 1 | 1 | 1 | 12-19 17:07
 kaia | 1 | 1 | 1 | 1 | 1 | 12-19 17:03
 starknet-alpha | 1 | 1 | 1 | 0 | 0 | 12-19 20:54
+cardano | 1 | 1 | 1 | 1 | 1 | 12-19 17:34
