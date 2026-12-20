@@ -244,12 +244,18 @@ def report():
         if ok:
             f = lambda c, i: c[i] if len(c) > i else ""
             hp_in = sum(1 for c in ok if c[1] == "2")
+            hp_perm = sum(1 for c in ok if c[1] == "2" and c[3] == "2")
+            hp_temp = sum(1 for c in ok if c[1] == "2" and c[3] == "0")
             hp_out = sum(1 for c in ok if c[1] == "0" and c[3] == "2")
             tax_in = sum(1 for c in ok if c[1] == "0" and c[2] and float(c[2]) >= 30)
+            tax_gone = sum(1 for c in ok if c[1] == "0" and c[2] and float(c[2]) >= 30 and c[3] == "0" and c[4] and float(c[4]) < 30)
             noroute = sum(1 for c in ok if c[1] == "1")
             L += ["", "=== OWN SELL SIMULATION (V2 tokens, eth_call at the block of entry +5 min and of exit +4 h) ===",
-                  "tokens=%d, honeypot at ENTRY=%d, loss>=30%% at entry=%d, sellable at entry but SELL BLOCKED at exit (became a trap)=%d, no V2 route (inconclusive)=%d" % (
-                      len(ok), hp_in, tax_in, hp_out, noroute),
+                  "tokens=%d | sell REVERTED at entry=%d (still blocked at exit=%d = real honeypot; sellable again at exit=%d = launch restriction or same-block rule, NOT a permanent trap)" % (
+                      len(ok), hp_in, hp_perm, hp_temp),
+                  "round-trip loss >=30%% at entry=%d (loss gone by exit=%d: launch tax that decays) | sellable at entry but BLOCKED at exit=%d | no V2 route (inconclusive)=%d" % (
+                      tax_in, tax_gone, hp_out, noroute),
+                  "NOTE: the test buys and sells inside ONE call, so tokens that forbid selling in the same block also show as reverted.",
                   "meaning: an entry the bot cannot sell back is a total loss that a price-only backtest hides."]
     if os.path.exists(HP_FILE):
         rows = [ln.strip().split("|") for ln in open(HP_FILE)]
