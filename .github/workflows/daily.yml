@@ -41,6 +41,12 @@ jobs:
         run: |
           python3 sell_sim.py check || true
           python3 sell_sim.py past || true
+      - name: Own sell simulation on V4 pools found by our collector
+        if: always()
+        env:
+          ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+          ALCHEMY_RPC: ${{ secrets.ALCHEMY_RPC }}
+        run: python3 sell_sim.py pastv4 || true
       - name: Live sandwich measurement on our own discovered pools
         if: always()
         env:
