@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-gt_collect.py  v2.3  (stdlib only; free GeckoTerminal public API, no key)
+gt_collect.py  v2.4  (stdlib only; free GeckoTerminal public API, no key)
 
 Forward data collector for MANY networks (Ethereum, Base, Arbitrum, BSC, Polygon, Optimism, Avalanche, Solana ...).
 Each run:
@@ -59,6 +59,7 @@ MIN_LIQ_B = 8000.0
 CALLS = [0]
 ALERT_NETS = ["eth"]
 EXP_MIN_LIQ = 10000.0
+MAIN_CAP, FEED_CAP = 8, 5          # max alerts per run to the main channel / to the experimental feed (stops floods)
 TG_ERRORS = []
 STATS = {"rotated": 0, "alerts": 0, "http429": 0}
 RATES_PREV = {}
@@ -133,7 +134,8 @@ def parse_pool(item):
             "fdv": f(att.get("fdv_usd")), "price": att.get("base_token_price_usd") or "",
             "dex": g("dex"), "base": g("base_token"), "quote": g("quote_token"),
             "m5": tx(att, "m5"), "h1": tx(att, "h1"), "h24": tx(att, "h24"),
-            "vol_h1": f(vol.get("h1")), "vol_h24": f(vol.get("h24"))}
+            "vol_h1": f(vol.get("h1")), "vol_h24": f(vol.get("h24")),
+            "pc5": f((att.get("price_change_percentage") or {}).get("m5")), "pc1": f((att.get("price_change_percentage") or {}).get("h1"))}
 
 
 def parse_ohlcv(js):
@@ -203,11 +205,17 @@ def goplus(net, token):
         if not res:
             return "safety: no data"
         flag = lambda k: "YES" if str(res.get(k, "0")) == "1" else "no"
+        try:
+            top10 = sum(float(h.get("percent", 0)) for h in (res.get("holders") or [])[:10]) * 100
+            locked = sum(float(h.get("percent", 0)) for h in (res.get("lp_holders") or []) if str(h.get("is_locked")) == "1") * 100
+            extra = " top10_holders=%.0f%% lp_locked=%.0f%%" % (top10, locked) if res.get("holders") else ""
+        except Exception:
+            extra = ""
         return ("safety: honeypot=%s cannot_sell_all=%s whitelist=%s blacklist=%s hidden_owner=%s mintable=%s "
                 "buy_tax=%s sell_tax=%s holders=%s open_source=%s") % (
             flag("is_honeypot"), flag("cannot_sell_all"), flag("is_whitelisted"), flag("is_blacklisted"),
             flag("hidden_owner"), flag("is_mintable"), res.get("buy_tax", "?"), res.get("sell_tax", "?"),
-            res.get("holder_count", "?"), flag("is_open_source"))
+            res.get("holder_count", "?"), flag("is_open_source")) + extra
     except Exception:
         return "safety: check failed"
 
@@ -261,8 +269,8 @@ def trap_notes(p, real_liq, safety):
     n = []
     if real_liq is not None and p["liq"] > 0 and real_liq < 0.5 * p["liq"]:
         n.append("TRAP 1 - liquidity may be FAKE/INFLATED: shown $%.0f, real money side about $%.0f" % (p["liq"], real_liq))
-    elif is_launch(p):
-        n.append("TRAP 1 - launchpad/V4 pool: the 'liquidity' number is token value, not real ETH")
+    elif real_liq is None and is_launch(p):
+        n.append("TRAP 1 - launchpad/V4 pool and real money unknown: the 'liquidity' number may be token value, not real money")
     if p["m5"][2] >= 10 and p["m5"][3] == 0:
         n.append("TRAP 2 - HONEYPOT suspicion: %d buyers, 0 sellers in 5 min" % p["m5"][2])
     if "honeypot=YES" in safety or "honeypot=YES" in safety.replace("(honeypot.is): ", "") or "cannot_sell_all=YES" in safety or "blacklist=YES" in safety:
@@ -296,8 +304,10 @@ def honeypot_is(net, token):
             fh.write("S|%s|%s|%d|%s|%s|%s\n" % (net, token.lower(), time.time(), hp, bt, st))
         return "sell simulation (honeypot.is): honeypot=%s buy_tax=%s%% sell_tax=%s%%" % (
             "YES" if hp else "no" if hp is not None else "?", "?" if bt is None else "%.1f" % bt, "?" if st is None else "%.1f" % st)
-    except Exception:
-        return "sell simulation: unavailable"
+    except urllib.error.HTTPError as e:
+        return "sell simulation: unavailable (HTTP %d)" % e.code
+    except Exception as e:
+        return "sell simulation: unavailable (%s)" % type(e).__name__
 
 
 def own_sim(net, token):
@@ -314,9 +324,15 @@ def tier(liq):
     return "S" if liq >= 50000 else "A" if liq >= 20000 else "B" if liq >= 10000 else "C" if liq >= 5000 else ""
 
 
+EVM_DEX = ("uniswap", "pancake", "sushi", "aerodrome", "velodrome", "camelot", "quickswap", "baseswap", "biswap", "apeswap", "trader")
+
+
 def dex_ver(dex):
+    """V2/V3/V4 only for EVM AMMs; other names (Solana etc.) are cleaned so they work as hashtags."""
     d = dex.lower()
-    return "V4" if "v4" in d else "V3" if "v3" in d else "V2" if "v2" in d else dex
+    if any(k in d for k in EVM_DEX):
+        return "V4" if "v4" in d else "V3" if "v3" in d else "V2" if "v2" in d else re.sub(r"[^A-Za-z0-9]+", "_", dex)
+    return re.sub(r"[^A-Za-z0-9]+", "_", dex)
 
 
 def alert_text(p, net, safety, real_liq=None, step=1):
@@ -327,12 +343,12 @@ def alert_text(p, net, safety, real_liq=None, step=1):
     return ("[%s] %s %s new pool | liquidity $%.0f | real money side: %s | FDV $%.0f | age %d min\n"
             "#%s #%s #t_%s (1/3)\n"
             "VERDICT: %s\n"
-            "dex %s | buyers/sellers 5m %s/%s, 1h %s/%s\n%s%s\n"
+            "dex %s | buyers/sellers 5m %s/%s, 1h %s/%s | price change 5m %+.0f%%, 1h %+.0f%%\n%s%s\n"
             "token %s\npool %s\nhttps://www.geckoterminal.com/%s/pools/%s\n"
             "Reminder (every new token): small size, private RPC, low slippage; creator can rug; real fill is worse than the chart.") % (
         t or "feed", net.upper(), dex_ver(p["dex"]), p["liq"], ("$%.0f" % real_liq) if real_liq is not None else "unknown", p["fdv"], age,
         net.upper(), dex_ver(p["dex"]), (tok[2:8] if tok else "x"),
-        verdict(safety, real_liq, p), p["dex"], p["m5"][2], p["m5"][3], p["h1"][2], p["h1"][3],
+        verdict(safety, real_liq, p), p["dex"], p["m5"][2], p["m5"][3], p["h1"][2], p["h1"][3], p.get("pc5", 0), p.get("pc1", 0),
         ("\n".join(sim) + "\n") if sim else "", trap_notes(p, real_liq, safety) + ("\n" if trap_notes(p, real_liq, safety) else ""),
         tok, p["addr"], net, p["addr"])
 
@@ -360,7 +376,7 @@ def record_alert(net, p, chat, msg_id):
     if msg_id:
         rows = load_alerts()
         rows.append(["A", net, p["addr"], str(int(time.time())), str(p["price"] or 0), "%.0f" % p["liq"], chat,
-                     str(msg_id), "1", p["base"].partition("_")[2], dex_ver(p["dex"])])
+                     str(msg_id), "1", p["base"].partition("_")[2], dex_ver(p["dex"]), "%.0f" % p["fdv"]])
         save_alerts(rows)
 
 
@@ -383,8 +399,9 @@ def followups(chat, max_n=4):
         flag = ("LIQUIDITY DROPPED MORE THAN HALF - possible rug" if liq0 > 0 and p["liq"] < 0.5 * liq0 else
                 "PRICE CRASHED MORE THAN 70%" if chg != "?" and px1 / px0 < 0.3 else "still trading")
         tag = "#%s #%s #t_%s" % (c[1].upper(), c[10] if len(c) > 10 else "", (c[9][2:8] if len(c) > 9 else "x"))
-        txt = "%s (%d/3) %s after the alert\nprice vs alert: %s | liquidity now $%.0f (alert $%.0f)\n1h buyers/sellers: %s/%s\n%s" % (
-            tag, step + 1, "1 hour" if step == 1 else "4 hours", chg, p["liq"], liq0, p["h1"][2], p["h1"][3], flag)
+        fdv0 = f(c[11]) if len(c) > 11 else 0
+        txt = "%s (%d/3) %s after the alert\nprice vs alert: %s | FDV now $%.0f (alert $%.0f) | liquidity now $%.0f (alert $%.0f)\n1h buyers/sellers: %s/%s, price change 1h %+.0f%%\n%s" % (
+            tag, step + 1, "1 hour" if step == 1 else "4 hours", chg, p["fdv"], fdv0, p["liq"], liq0, p["h1"][2], p["h1"][3], p.get("pc1", 0), flag)
         if tg_send(chat, txt, reply_to=int(c[7])) and LAST["id"]:
             c[7], c[8] = str(LAST["id"]), str(step + 1)
     save_alerts(rows)
@@ -492,6 +509,7 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
     chat = os.environ.get("TELEGRAM_CHAT_ID", "")
     feed = os.environ.get("TELEGRAM_FEED_CHAT_ID", "")
     sent = 0
+    main_n = feed_n = 0
     start, rotated = time.time(), 0
     SAT.clear()
     RATES_PREV.update(prev_rates())
@@ -535,13 +553,21 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
                         tg_send(feed, "new pool %s $%.0f %s" % (net, p["liq"], p["addr"]))
                     if fresh and tier(p["liq"]) and not (is_launch(p) and real is None):
                         if tier(real if real is not None else p["liq"]):
-                            txt = alert_text(p, net, goplus(net, tok) + "\n" + honeypot_is(net, tok) + "\n" + own_sim(net, tok), real)
-                            if net in alert_nets or "%s/%s" % (net, p["dex"]) in approved:
-                                if chat:
-                                    sent += tg_send(chat, txt)
+                            is_main = net in alert_nets or "%s/%s" % (net, p["dex"]) in approved
+                            if is_main and chat and main_n < MAIN_CAP:
+                                target, label = chat, ""
+                            elif not is_main and feed and p["liq"] >= EXP_MIN_LIQ and feed_n < FEED_CAP:
+                                target, label = feed, "[EXPERIMENTAL - this market is not proven yet]\n"
+                            else:
+                                target = None                       # per-run caps stop floods
+                            if target:
+                                txt = alert_text(p, net, goplus(net, tok) + "\n" + honeypot_is(net, tok) + "\n" + own_sim(net, tok), real)
+                                sent += tg_send(target, label + txt)
+                                if is_main:
+                                    main_n += 1
                                     record_alert(net, p, chat, LAST["id"])
-                            elif feed and p["liq"] >= EXP_MIN_LIQ:
-                                sent += tg_send(feed, "[EXPERIMENTAL - this market is not proven yet]\n" + txt)
+                                else:
+                                    feed_n += 1
             out.flush()
             oldest = min([x["created_ts"] for x in parsed if x["created_ts"]] + [10 ** 12])
             if last and oldest <= last:
@@ -725,7 +751,7 @@ def main():
             b, due = stage_b(max_calls, done, pending2, out)
             out.flush()
             c_n = stage_c(max_calls, out)
-    text = "GT COLLECT v2.3 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d telegram_errors=%s" % (
+    text = "GT COLLECT v2.4 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d telegram_errors=%s" % (
         a, b, due, CALLS[0], sorted(set(TG_ERRORS))[:3])
     print(text)
     if "--stage-a-only" in sys.argv:
