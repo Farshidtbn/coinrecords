@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-gt_collect.py  v2.4  (stdlib only; free GeckoTerminal public API, no key)
+gt_collect.py  v2.5  (stdlib only; free GeckoTerminal public API, no key)
 
 Forward data collector for MANY networks (Ethereum, Base, Arbitrum, BSC, Polygon, Optimism, Avalanche, Solana ...).
 Each run:
@@ -59,11 +59,14 @@ MIN_LIQ_B = 8000.0
 CALLS = [0]
 ALERT_NETS = ["eth"]
 EXP_MIN_LIQ = 10000.0
-MAIN_CAP, FEED_CAP = 8, 5          # max alerts per run to the main channel / to the experimental feed (stops floods)
+MAIN_CAP = int(os.environ.get("ALERT_MAIN_CAP", "15"))      # max alerts per run to the main channel (stops floods)
+FEED_CAP = int(os.environ.get("ALERT_FEED_CAP", "8"))        # max alerts per run to the experimental feed
+FOLLOW = (900, 3600, 14400)                                   # follow-up replies: 15 min, 1 h, 4 h after the alert
 TG_ERRORS = []
 STATS = {"rotated": 0, "alerts": 0, "http429": 0}
 RATES_PREV = {}
 RATES = {}                 # estimated pools created per day, per network (from the age of the 20 newest)
+SKIPS = []                 # (reason, net, liq, addr) for pools that passed the age/tier filters but were not posted
 SAT = []                   # networks where the page limit was hit (coverage gap)
 
 
@@ -260,7 +263,7 @@ def verdict(safety, real_liq, p):
     if tax is not None:
         return "sell test passed (honeypot.is, sell tax %.1f%%) - NOT proof against rug or bots" % tax
     seen = p["h1"][3] if p.get("h1") else 0
-    return "UNVERIFIED - could not test selling (V4 or unsupported pool)%s. Do not buy blind." % (
+    return "UNVERIFIED - could not test selling for this pool type or network yet%s. Do not buy blind." % (
         "; weak hint: %d different sellers in 1h" % seen if seen >= 3 else "")
 
 
@@ -310,11 +313,14 @@ def honeypot_is(net, token):
         return "sell simulation: unavailable (%s)" % type(e).__name__
 
 
-def own_sim(net, token):
+def own_sim(net, token, p=None):
+    """Own buy+sell simulation on Ethereum: V2 router for V2-like pools, PoolManager for Uniswap V4 pools."""
     if net != "eth" or not token:
         return ""
     try:
         import sell_sim
+        if p is not None and "v4" in p["dex"].lower():
+            return sell_sim.text_v4(sell_sim.rpc_url(), p["addr"], p["created_ts"])
         return sell_sim.text(sell_sim.rpc_url(), token)
     except Exception:
         return ""
@@ -341,13 +347,13 @@ def alert_text(p, net, safety, real_liq=None, step=1):
     tok = p["base"].partition("_")[2]
     sim = [x for x in safety.split("\n") if "simulation" in x]
     return ("[%s] %s %s new pool | liquidity $%.0f | real money side: %s | FDV $%.0f | age %d min\n"
-            "#%s #%s #t_%s (1/3)\n"
+            "#%s #%s #t_%s (1/%d)\n"
             "VERDICT: %s\n"
             "dex %s | buyers/sellers 5m %s/%s, 1h %s/%s | price change 5m %+.0f%%, 1h %+.0f%%\n%s%s\n"
             "token %s\npool %s\nhttps://www.geckoterminal.com/%s/pools/%s\n"
             "Reminder (every new token): small size, private RPC, low slippage; creator can rug; real fill is worse than the chart.") % (
         t or "feed", net.upper(), dex_ver(p["dex"]), p["liq"], ("$%.0f" % real_liq) if real_liq is not None else "unknown", p["fdv"], age,
-        net.upper(), dex_ver(p["dex"]), (tok[2:8] if tok else "x"),
+        net.upper(), dex_ver(p["dex"]), (tok[2:8] if tok else "x"), len(FOLLOW) + 1,
         verdict(safety, real_liq, p), p["dex"], p["m5"][2], p["m5"][3], p["h1"][2], p["h1"][3], p.get("pc5", 0), p.get("pc1", 0),
         ("\n".join(sim) + "\n") if sim else "", trap_notes(p, real_liq, safety) + ("\n" if trap_notes(p, real_liq, safety) else ""),
         tok, p["addr"], net, p["addr"])
@@ -380,12 +386,44 @@ def record_alert(net, p, chat, msg_id):
         save_alerts(rows)
 
 
+def digest(chat):
+    """Once per hour: what was NOT posted and why (so negatives are visible in the channel too)."""
+    path = os.path.join(OUT, "digest.txt")
+    last = float(open(path).read() or 0) if os.path.exists(path) else 0
+    rows = []
+    kp = os.path.join(OUT, "skips.txt")
+    if SKIPS:
+        with open(kp, "a", encoding="utf-8") as fh:
+            for r_ in SKIPS:
+                fh.write("K|%d|%s|%s|%.0f|%s\n" % (time.time(), r_[0], r_[1], r_[2], r_[3]))
+    if time.time() - last < 3500 or not os.path.exists(kp) or not chat:
+        return
+    now = time.time()
+    for ln in open(kp, encoding="utf-8"):
+        c = ln.rstrip("\n").split("|")
+        if c[0] == "K" and now - int(c[1]) <= 3600:
+            rows.append(c)
+    open(kp, "w", encoding="utf-8").write("".join("|".join(c) + "\n" for c in rows))      # keep only the last hour
+    if not rows:
+        open(path, "w").write(str(now))
+        return
+    by = {}
+    for c in rows:
+        by.setdefault(c[2], []).append(c)
+    top = sorted(rows, key=lambda c: -float(c[4]))[:3]
+    txt = "DIGEST last hour - pools that passed the filters but were NOT posted:\n" + "\n".join(
+        "- %d x %s" % (len(v), k) for k, v in by.items()) + "\nlargest not posted:\n" + "\n".join(
+        "%s $%s https://www.geckoterminal.com/%s/pools/%s" % (c[3].upper(), c[4], c[3], c[5]) for c in top)
+    tg_send(chat, txt)
+    open(path, "w").write(str(now))
+
+
 def followups(chat, max_n=4):
     """Step 2/3 = 1 h and 4 h after the alert, sent as a REPLY to the previous message of the same token."""
     rows, n = load_alerts(), 0
     for c in rows:
         step, age = int(c[8]), time.time() - int(c[3])
-        if c[6] != chat or step >= 3 or age < (3600 if step == 1 else 14400) or n >= max_n:
+        if c[6] != chat or step > len(FOLLOW) or age < FOLLOW[step - 1] or n >= max_n:
             continue
         js = api("/networks/%s/pools/%s" % (c[1], c[2]))
         item = (js or {}).get("data")
@@ -400,8 +438,8 @@ def followups(chat, max_n=4):
                 "PRICE CRASHED MORE THAN 70%" if chg != "?" and px1 / px0 < 0.3 else "still trading")
         tag = "#%s #%s #t_%s" % (c[1].upper(), c[10] if len(c) > 10 else "", (c[9][2:8] if len(c) > 9 else "x"))
         fdv0 = f(c[11]) if len(c) > 11 else 0
-        txt = "%s (%d/3) %s after the alert\nprice vs alert: %s | FDV now $%.0f (alert $%.0f) | liquidity now $%.0f (alert $%.0f)\n1h buyers/sellers: %s/%s, price change 1h %+.0f%%\n%s" % (
-            tag, step + 1, "1 hour" if step == 1 else "4 hours", chg, p["fdv"], fdv0, p["liq"], liq0, p["h1"][2], p["h1"][3], p.get("pc1", 0), flag)
+        txt = "%s (%d/%d) %s after the alert\nprice vs alert: %s | FDV now $%.0f (alert $%.0f) | liquidity now $%.0f (alert $%.0f)\n1h buyers/sellers: %s/%s, price change 1h %+.0f%%\n%s" % (
+            tag, step + 1, len(FOLLOW) + 1, ("%d min" % (FOLLOW[step - 1] // 60)) if FOLLOW[step - 1] < 3600 else ("%d h" % (FOLLOW[step - 1] // 3600)), chg, p["fdv"], fdv0, p["liq"], liq0, p["h1"][2], p["h1"][3], p.get("pc1", 0), flag)
         if tg_send(chat, txt, reply_to=int(c[7])) and LAST["id"]:
             c[7], c[8] = str(LAST["id"]), str(step + 1)
     save_alerts(rows)
@@ -512,6 +550,7 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
     main_n = feed_n = 0
     start, rotated = time.time(), 0
     SAT.clear()
+    SKIPS.clear()
     RATES_PREV.update(prev_rates())
     for net in nets:
         if time.time() - start > DISCOVER_BUDGET_S:
@@ -551,6 +590,8 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
                     tok = p["base"].partition("_")[2]
                     if feed and "--feed-all" in sys.argv:
                         tg_send(feed, "new pool %s $%.0f %s" % (net, p["liq"], p["addr"]))
+                    if fresh and tier(p["liq"]) and is_launch(p) and real is None:
+                        SKIPS.append(("launchpad pool, real money unknown", net, p["liq"], p["addr"]))
                     if fresh and tier(p["liq"]) and not (is_launch(p) and real is None):
                         if tier(real if real is not None else p["liq"]):
                             is_main = net in alert_nets or "%s/%s" % (net, p["dex"]) in approved
@@ -560,8 +601,10 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
                                 target, label = feed, "[EXPERIMENTAL - this market is not proven yet]\n"
                             else:
                                 target = None                       # per-run caps stop floods
+                                if (is_main and chat) or (not is_main and feed and p["liq"] >= EXP_MIN_LIQ):
+                                    SKIPS.append(("over the per-run cap", net, p["liq"], p["addr"]))
                             if target:
-                                txt = alert_text(p, net, goplus(net, tok) + "\n" + honeypot_is(net, tok) + "\n" + own_sim(net, tok), real)
+                                txt = alert_text(p, net, goplus(net, tok) + "\n" + honeypot_is(net, tok) + "\n" + own_sim(net, tok, p), real)
                                 sent += tg_send(target, label + txt)
                                 if is_main:
                                     main_n += 1
@@ -579,6 +622,7 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
             cursor[net] = max(cursor_new, last)
     if alerts and chat:
         followups(chat)
+        digest(chat)
     save_cursor(cursor)
     if RATES:
         merged = dict(RATES_PREV)
@@ -751,7 +795,7 @@ def main():
             b, due = stage_b(max_calls, done, pending2, out)
             out.flush()
             c_n = stage_c(max_calls, out)
-    text = "GT COLLECT v2.4 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d telegram_errors=%s" % (
+    text = "GT COLLECT v2.5 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d telegram_errors=%s" % (
         a, b, due, CALLS[0], sorted(set(TG_ERRORS))[:3])
     print(text)
     if "--stage-a-only" in sys.argv:
