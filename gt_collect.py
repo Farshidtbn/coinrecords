@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-gt_collect.py  v2.2  (stdlib only; free GeckoTerminal public API, no key)
+gt_collect.py  v2.3  (stdlib only; free GeckoTerminal public API, no key)
 
 Forward data collector for MANY networks (Ethereum, Base, Arbitrum, BSC, Polygon, Optimism, Avalanche, Solana ...).
 Each run:
@@ -149,23 +149,35 @@ CHAIN_IDS = {"eth": "1", "base": "8453", "arbitrum": "42161", "bsc": "56", "poly
              "optimism": "10", "avax": "43114"}
 
 
-def tg_send(chat, text):
-    ok = _tg_once(chat, text)
+LAST = {"id": 0}
+
+
+def tg_send(chat, text, reply_to=None):
+    LAST["id"] = 0
+    ok = _tg_once(chat, text, reply_to)
     if not ok and TG_ERRORS and TG_ERRORS[-1].startswith(("URLError", "timed out", "TimeoutError", "ConnectionError")):
         time.sleep(3)
-        ok = _tg_once(chat, text)                    # one retry on network trouble
+        ok = _tg_once(chat, text, reply_to)          # one retry on network trouble
     time.sleep(1.2)                                  # Telegram allows ~20 messages per minute per chat
     return ok
 
 
-def _tg_once(chat, text):
+def _tg_once(chat, text, reply_to=None):
     tok = os.environ.get("TELEGRAM_BOT_TOKEN", "")
     if not tok or not chat:
         TG_ERRORS.append("missing TELEGRAM_BOT_TOKEN or chat id")
         return False
     try:
-        data = urllib.parse.urlencode({"chat_id": chat, "text": text, "disable_web_page_preview": "true"}).encode()
-        urllib.request.urlopen(urllib.request.Request("https://api.telegram.org/bot%s/sendMessage" % tok, data=data), timeout=30)
+        form = {"chat_id": chat, "text": text, "disable_web_page_preview": "true"}
+        if reply_to:
+            form["reply_to_message_id"] = str(reply_to)
+            form["allow_sending_without_reply"] = "true"
+        data = urllib.parse.urlencode(form).encode()
+        with urllib.request.urlopen(urllib.request.Request("https://api.telegram.org/bot%s/sendMessage" % tok, data=data), timeout=30) as r:
+            try:
+                LAST["id"] = int(json.loads(r.read().decode())["result"]["message_id"])
+            except Exception:
+                LAST["id"] = 0
         return True
     except urllib.error.HTTPError as e:
         try:
@@ -239,7 +251,9 @@ def verdict(safety, real_liq, p):
         return "sell test passed (own simulation, round trip loss %.1f%%) - NOT proof against rug or bots" % rt
     if tax is not None:
         return "sell test passed (honeypot.is, sell tax %.1f%%) - NOT proof against rug or bots" % tax
-    return "UNVERIFIED - could not test selling (V4 or unsupported pool). Do not buy blind."
+    seen = p["h1"][3] if p.get("h1") else 0
+    return "UNVERIFIED - could not test selling (V4 or unsupported pool)%s. Do not buy blind." % (
+        "; weak hint: %d different sellers in 1h" % seen if seen >= 3 else "")
 
 
 def trap_notes(p, real_liq, safety):
@@ -300,20 +314,81 @@ def tier(liq):
     return "S" if liq >= 50000 else "A" if liq >= 20000 else "B" if liq >= 10000 else "C" if liq >= 5000 else ""
 
 
-def alert_text(p, net, safety, real_liq=None):
+def dex_ver(dex):
+    d = dex.lower()
+    return "V4" if "v4" in d else "V3" if "v3" in d else "V2" if "v2" in d else dex
+
+
+def alert_text(p, net, safety, real_liq=None, step=1):
     t = tier(real_liq if real_liq is not None else p["liq"])
     age = max(0, int((time.time() - p["created_ts"]) / 60)) if p["created_ts"] else -1
     tok = p["base"].partition("_")[2]
     sim = [x for x in safety.split("\n") if "simulation" in x]
-    return ("[%s] %s new pool | liquidity $%.0f | real money side: %s | FDV $%.0f | age %d min\n"
+    return ("[%s] %s %s new pool | liquidity $%.0f | real money side: %s | FDV $%.0f | age %d min\n"
+            "#%s #%s #t_%s (1/3)\n"
             "VERDICT: %s\n"
             "dex %s | buyers/sellers 5m %s/%s, 1h %s/%s\n%s%s\n"
             "token %s\npool %s\nhttps://www.geckoterminal.com/%s/pools/%s\n"
-            "TRAP 4/5 - always: small size, private RPC, low slippage; creator can rug; real fill is worse than the chart.") % (
-        t or "feed", net.upper(), p["liq"], ("$%.0f" % real_liq) if real_liq is not None else "unknown", p["fdv"], age,
+            "Reminder (every new token): small size, private RPC, low slippage; creator can rug; real fill is worse than the chart.") % (
+        t or "feed", net.upper(), dex_ver(p["dex"]), p["liq"], ("$%.0f" % real_liq) if real_liq is not None else "unknown", p["fdv"], age,
+        net.upper(), dex_ver(p["dex"]), (tok[2:8] if tok else "x"),
         verdict(safety, real_liq, p), p["dex"], p["m5"][2], p["m5"][3], p["h1"][2], p["h1"][3],
         ("\n".join(sim) + "\n") if sim else "", trap_notes(p, real_liq, safety) + ("\n" if trap_notes(p, real_liq, safety) else ""),
         tok, p["addr"], net, p["addr"])
+
+
+ALERTS = os.path.join(OUT, "alerts.txt")
+
+
+def load_alerts():
+    rows = []
+    if os.path.exists(ALERTS):
+        for ln in open(ALERTS, encoding="utf-8"):
+            c = ln.rstrip("\n").split("|")
+            if c[0] == "A" and len(c) >= 9:
+                rows.append(c)
+    return rows
+
+
+def save_alerts(rows):
+    with open(ALERTS, "w", encoding="utf-8") as fh:
+        for c in rows[-300:]:
+            fh.write("|".join(c) + "\n")
+
+
+def record_alert(net, p, chat, msg_id):
+    if msg_id:
+        rows = load_alerts()
+        rows.append(["A", net, p["addr"], str(int(time.time())), str(p["price"] or 0), "%.0f" % p["liq"], chat,
+                     str(msg_id), "1", p["base"].partition("_")[2], dex_ver(p["dex"])])
+        save_alerts(rows)
+
+
+def followups(chat, max_n=4):
+    """Step 2/3 = 1 h and 4 h after the alert, sent as a REPLY to the previous message of the same token."""
+    rows, n = load_alerts(), 0
+    for c in rows:
+        step, age = int(c[8]), time.time() - int(c[3])
+        if c[6] != chat or step >= 3 or age < (3600 if step == 1 else 14400) or n >= max_n:
+            continue
+        js = api("/networks/%s/pools/%s" % (c[1], c[2]))
+        item = (js or {}).get("data")
+        n += 1
+        if not item:
+            continue
+        p = parse_pool(item)
+        px0, px1 = f(c[4]), f(p["price"])
+        chg = ("%+.0f%%" % (100 * (px1 / px0 - 1))) if px0 > 0 and px1 > 0 else "?"
+        liq0 = f(c[5])
+        flag = ("LIQUIDITY DROPPED MORE THAN HALF - possible rug" if liq0 > 0 and p["liq"] < 0.5 * liq0 else
+                "PRICE CRASHED MORE THAN 70%" if chg != "?" and px1 / px0 < 0.3 else "still trading")
+        tag = "#%s #%s #t_%s" % (c[1].upper(), c[10] if len(c) > 10 else "", (c[9][2:8] if len(c) > 9 else "x"))
+        txt = "%s (%d/3) %s after the alert\nprice vs alert: %s | liquidity now $%.0f (alert $%.0f)\n1h buyers/sellers: %s/%s\n%s" % (
+            tag, step + 1, "1 hour" if step == 1 else "4 hours", chg, p["liq"], liq0, p["h1"][2], p["h1"][3], flag)
+        if tg_send(chat, txt, reply_to=int(c[7])) and LAST["id"]:
+            c[7], c[8] = str(LAST["id"]), str(step + 1)
+    save_alerts(rows)
+    return n
 
 
 def load_state():
@@ -464,6 +539,7 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
                             if net in alert_nets or "%s/%s" % (net, p["dex"]) in approved:
                                 if chat:
                                     sent += tg_send(chat, txt)
+                                    record_alert(net, p, chat, LAST["id"])
                             elif feed and p["liq"] >= EXP_MIN_LIQ:
                                 sent += tg_send(feed, "[EXPERIMENTAL - this market is not proven yet]\n" + txt)
             out.flush()
@@ -475,6 +551,8 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
                 SAT.append(net)  # last page was still all new: pools between runs may have been missed
         if cursor_new:
             cursor[net] = max(cursor_new, last)
+    if alerts and chat:
+        followups(chat)
     save_cursor(cursor)
     if RATES:
         merged = dict(RATES_PREV)
@@ -600,7 +678,7 @@ def selftest():
     assert parse_ohlcv(js) == [(200, 1.0, 2.0, 0.5, 1.5, 10.0), (140, 1.0, 1.0, 1.0, 1.0, 0.0)]
     assert iso_ts("bad") == 0
     assert tier(60000) == "S" and tier(25000) == "A" and tier(12000) == "B" and tier(6000) == "C" and tier(4000) == ""
-    assert "TRAP 4/5" in alert_text(p, "eth", "safety: ok") and "VERDICT" in alert_text(p, "eth", "") and "[B]" in alert_text(p, "eth", "safety: ok") and "geckoterminal.com/eth/pools/0xabc" in alert_text(p, "eth", "")
+    assert "Reminder" in alert_text(p, "eth", "safety: ok") and "VERDICT" in alert_text(p, "eth", "") and "[B]" in alert_text(p, "eth", "safety: ok") and "geckoterminal.com/eth/pools/0xabc" in alert_text(p, "eth", "")
     print("selftest OK")
 
 
@@ -647,7 +725,7 @@ def main():
             b, due = stage_b(max_calls, done, pending2, out)
             out.flush()
             c_n = stage_c(max_calls, out)
-    text = "GT COLLECT v2.2 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d telegram_errors=%s" % (
+    text = "GT COLLECT v2.3 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d telegram_errors=%s" % (
         a, b, due, CALLS[0], sorted(set(TG_ERRORS))[:3])
     print(text)
     if "--stage-a-only" in sys.argv:
