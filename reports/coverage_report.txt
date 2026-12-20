@@ -1,28 +1,31 @@
 COVERAGE: pools RECORDED per network per day, by liquidity tier (real money side x2 when known, else reported liquidity)
 Recorded is not created: gaps happen when more pools appear than we can read (see status.txt 'possible gaps').
 net | days | per day >=3k | >=5k | >=10k | >=20k | last seen (UTC)
-base | 7 | 203 | 172 | 141 | 123 | 12-20 12:11
-bsc | 7 | 158 | 154 | 123 | 89 | 12-20 12:11
-solana | 7 | 121 | 82 | 66 | 37 | 12-20 12:13
-eth | 7 | 50 | 29 | 16 | 11 | 12-20 12:10
-ink | 2 | 67 | 37 | 4 | 1 | 12-20 11:25
-robinhood | 2 | 60 | 48 | 40 | 34 | 12-20 12:14
-elysium | 2 | 56 | 2 | 0 | 0 | 12-20 12:17
+base | 7 | 273 | 232 | 188 | 157 | 12-20 21:31
+solana | 7 | 247 | 164 | 125 | 67 | 12-20 21:33
+bsc | 7 | 231 | 226 | 182 | 130 | 12-20 21:31
+eth | 7 | 57 | 35 | 19 | 13 | 12-20 21:20
+ink | 2 | 96 | 56 | 6 | 2 | 12-20 21:06
+robinhood | 2 | 78 | 62 | 52 | 38 | 12-20 19:54
+elysium | 2 | 75 | 2 | 0 | 0 | 12-20 19:56
+near | 3 | 12 | 12 | 12 | 12 | 12-20 21:25
+polygon_pos | 8 | 3 | 3 | 3 | 3 | 12-20 18:04
 arbitrum | 9 | 3 | 2 | 2 | 2 | 12-19 23:02
-near | 3 | 9 | 9 | 9 | 9 | 12-20 09:46
-polygon_pos | 7 | 4 | 4 | 4 | 3 | 12-19 19:24
-x-layer | 2 | 6 | 4 | 4 | 0 | 12-20 11:07
-avax | 5 | 2 | 0 | 0 | 0 | 12-19 16:53
-optimism | 6 | 2 | 1 | 0 | 0 | 12-19 16:57
-sui-network | 4 | 2 | 2 | 1 | 0 | 12-20 08:54
+x-layer | 2 | 6 | 5 | 5 | 0 | 12-20 13:06
+optimism | 7 | 2 | 1 | 0 | 0 | 12-20 16:24
+avax | 6 | 2 | 0 | 0 | 0 | 12-20 18:05
+sui-network | 4 | 2 | 2 | 1 | 0 | 12-20 12:46
 anubis | 3 | 2 | 1 | 1 | 1 | 12-20 06:42
 cro | 3 | 1 | 1 | 0 | 0 | 12-19 16:54
 bittensor | 3 | 1 | 1 | 1 | 1 | 12-20 11:36
-stable | 1 | 2 | 1 | 1 | 1 | 12-19 18:05
-arc | 2 | 1 | 1 | 0 | 0 | 12-19 18:05
+ton | 1 | 2 | 0 | 0 | 0 | 12-20 16:47
 unichain | 2 | 1 | 1 | 1 | 0 | 12-19 17:37
+arc | 2 | 1 | 1 | 0 | 0 | 12-19 18:05
+stable | 1 | 2 | 1 | 1 | 1 | 12-19 18:05
+sonic | 1 | 2 | 0 | 0 | 0 | 12-20 19:13
 hyperevm | 1 | 1 | 1 | 0 | 0 | 12-19 17:42
-pulsechain | 1 | 1 | 1 | 1 | 1 | 12-19 17:07
 kaia | 1 | 1 | 1 | 1 | 1 | 12-19 17:03
 starknet-alpha | 1 | 1 | 1 | 0 | 0 | 12-19 20:54
 cardano | 1 | 1 | 1 | 1 | 1 | 12-19 17:34
+core | 1 | 1 | 1 | 1 | 1 | 12-20 20:25
+pulsechain | 1 | 1 | 1 | 1 | 1 | 12-19 17:07
