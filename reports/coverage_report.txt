@@ -1,28 +1,28 @@
 COVERAGE: pools RECORDED per network per day, by liquidity tier (real money side x2 when known, else reported liquidity)
 Recorded is not created: gaps happen when more pools appear than we can read (see status.txt 'possible gaps').
 net | days | per day >=3k | >=5k | >=10k | >=20k | last seen (UTC)
-base | 6 | 114 | 98 | 88 | 82 | 12-19 21:10
-bsc | 6 | 57 | 54 | 44 | 32 | 12-19 21:11
-eth | 6 | 48 | 26 | 15 | 11 | 12-19 20:10
-solana | 6 | 25 | 16 | 13 | 7 | 12-19 21:11
-elysium | 1 | 59 | 0 | 0 | 0 | 12-19 20:35
-ink | 1 | 49 | 33 | 6 | 2 | 12-19 21:17
+base | 7 | 153 | 129 | 109 | 98 | 12-20 04:51
+bsc | 7 | 100 | 98 | 78 | 57 | 12-20 04:51
+eth | 7 | 46 | 25 | 14 | 10 | 12-20 04:50
+solana | 7 | 42 | 26 | 21 | 9 | 12-20 04:51
+ink | 2 | 54 | 32 | 4 | 1 | 12-20 04:57
+elysium | 2 | 46 | 2 | 0 | 0 | 12-20 04:16
+robinhood | 2 | 40 | 30 | 26 | 22 | 12-20 04:07
+arbitrum | 9 | 3 | 2 | 2 | 2 | 12-19 23:02
 polygon_pos | 7 | 4 | 4 | 4 | 3 | 12-19 19:24
-arbitrum | 8 | 3 | 2 | 2 | 2 | 12-19 16:53
-robinhood | 1 | 22 | 13 | 9 | 9 | 12-19 20:32
-near | 2 | 10 | 10 | 10 | 10 | 12-19 17:46
-optimism | 6 | 2 | 1 | 0 | 0 | 12-19 16:57
+near | 3 | 8 | 8 | 8 | 8 | 12-20 03:52
 avax | 5 | 2 | 0 | 0 | 0 | 12-19 16:53
+optimism | 6 | 2 | 1 | 0 | 0 | 12-19 16:57
 sui-network | 3 | 2 | 2 | 1 | 0 | 12-19 18:26
+x-layer | 2 | 2 | 2 | 2 | 0 | 12-20 04:45
 anubis | 2 | 2 | 2 | 1 | 1 | 12-19 18:03
 cro | 3 | 1 | 1 | 0 | 0 | 12-19 16:54
 stable | 1 | 2 | 1 | 1 | 1 | 12-19 18:05
-unichain | 2 | 1 | 1 | 1 | 0 | 12-19 17:37
-x-layer | 1 | 2 | 2 | 2 | 1 | 12-19 17:23
 arc | 2 | 1 | 1 | 0 | 0 | 12-19 18:05
+unichain | 2 | 1 | 1 | 1 | 0 | 12-19 17:37
 bittensor | 2 | 1 | 1 | 1 | 1 | 12-19 20:12
-kaia | 1 | 1 | 1 | 1 | 1 | 12-19 17:03
-cardano | 1 | 1 | 1 | 1 | 1 | 12-19 17:34
-starknet-alpha | 1 | 1 | 1 | 0 | 0 | 12-19 20:54
 pulsechain | 1 | 1 | 1 | 1 | 1 | 12-19 17:07
+cardano | 1 | 1 | 1 | 1 | 1 | 12-19 17:34
 hyperevm | 1 | 1 | 1 | 0 | 0 | 12-19 17:42
+kaia | 1 | 1 | 1 | 1 | 1 | 12-19 17:03
+starknet-alpha | 1 | 1 | 1 | 0 | 0 | 12-19 20:54
