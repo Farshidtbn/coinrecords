@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-gt_collect.py  v1.3  (stdlib only; free GeckoTerminal public API, no key)
+gt_collect.py  v2.2  (stdlib only; free GeckoTerminal public API, no key)
 
 Forward data collector for MANY networks (Ethereum, Base, Arbitrum, BSC, Polygon, Optimism, Avalanche, Solana ...).
 Each run:
@@ -37,6 +37,7 @@ Files (| separated) in data/gt/:
   candles_YYYYMM.txt   C|net|addr|ts|open|high|low|close|volume_usd   (only minutes with volume)
 """
 import json
+import math
 import os
 import re
 import sys
@@ -60,6 +61,7 @@ ALERT_NETS = ["eth"]
 EXP_MIN_LIQ = 10000.0
 TG_ERRORS = []
 STATS = {"rotated": 0, "alerts": 0, "http429": 0}
+RATES_PREV = {}
 RATES = {}                 # estimated pools created per day, per network (from the age of the 20 newest)
 SAT = []                   # networks where the page limit was hit (coverage gap)
 
@@ -148,6 +150,15 @@ CHAIN_IDS = {"eth": "1", "base": "8453", "arbitrum": "42161", "bsc": "56", "poly
 
 
 def tg_send(chat, text):
+    ok = _tg_once(chat, text)
+    if not ok and TG_ERRORS and TG_ERRORS[-1].startswith(("URLError", "timed out", "TimeoutError", "ConnectionError")):
+        time.sleep(3)
+        ok = _tg_once(chat, text)                    # one retry on network trouble
+    time.sleep(1.2)                                  # Telegram allows ~20 messages per minute per chat
+    return ok
+
+
+def _tg_once(chat, text):
     tok = os.environ.get("TELEGRAM_BOT_TOKEN", "")
     if not tok or not chat:
         TG_ERRORS.append("missing TELEGRAM_BOT_TOKEN or chat id")
@@ -212,13 +223,32 @@ def dex_quote_liq(net, addr):
 LAUNCHPAD_WORDS = ("v4", "clanker", "zora", "pump", "virtuals", "flaunch", "bonding", "launch")
 
 
+def is_launch(p):
+    """Launchpad / single-sided pool: V4-like dex name, or FDV equal to liquidity (all supply sits in the pool)."""
+    return any(w in p["dex"].lower() for w in LAUNCHPAD_WORDS) or (p["liq"] > 0 and abs(p["fdv"] - p["liq"]) <= 0.05 * p["liq"])
+
+
+def verdict(safety, real_liq, p):
+    m = re.search(r"sell_tax=([0-9.]+)%", safety)
+    m2 = re.search(r"round trip loss ([0-9.]+)%", safety)
+    tax, rt = (float(m.group(1)) if m else None), (float(m2.group(1)) if m2 else None)
+    if any(x in safety for x in ("honeypot=YES", "SELL REVERTED", "cannot_sell_all=YES", "blacklist=YES")) or \
+            (tax is not None and tax >= 30) or (rt is not None and rt >= 30):
+        return "DO NOT BUY - sell test failed or very high tax"
+    if rt is not None:
+        return "sell test passed (own simulation, round trip loss %.1f%%) - NOT proof against rug or bots" % rt
+    if tax is not None:
+        return "sell test passed (honeypot.is, sell tax %.1f%%) - NOT proof against rug or bots" % tax
+    return "UNVERIFIED - could not test selling (V4 or unsupported pool). Do not buy blind."
+
+
 def trap_notes(p, real_liq, safety):
     """Warnings added to every alert (traps: fake liquidity, honeypot, rug, bots)."""
     n = []
     if real_liq is not None and p["liq"] > 0 and real_liq < 0.5 * p["liq"]:
         n.append("TRAP 1 - liquidity may be FAKE/INFLATED: shown $%.0f, real money side about $%.0f" % (p["liq"], real_liq))
-    elif any(w in p["dex"].lower() for w in LAUNCHPAD_WORDS):
-        n.append("TRAP 1 - launchpad/V4 pool: the 'liquidity' number can be token value, not real ETH")
+    elif is_launch(p):
+        n.append("TRAP 1 - launchpad/V4 pool: the 'liquidity' number is token value, not real ETH")
     if p["m5"][2] >= 10 and p["m5"][3] == 0:
         n.append("TRAP 2 - HONEYPOT suspicion: %d buyers, 0 sellers in 5 min" % p["m5"][2])
     if "honeypot=YES" in safety or "honeypot=YES" in safety.replace("(honeypot.is): ", "") or "cannot_sell_all=YES" in safety or "blacklist=YES" in safety:
@@ -233,8 +263,6 @@ def trap_notes(p, real_liq, safety):
         n.append("TRAP 2 - SELL TAX %s%%: most of what you get back is taken" % m.group(1))
     if p["fdv"] and p["liq"] and p["fdv"] / p["liq"] > 50:
         n.append("TRAP 3 - FDV is %.0fx the liquidity: a small sell can crash the price" % (p["fdv"] / p["liq"]))
-    n.append("TRAP 4 - the creator can remove liquidity or raise tax at any time (rug)")
-    n.append("TRAP 5 - bots can sandwich your buy: use a private RPC, small size, low slippage; real fill is worse than the chart")
     return "\n".join(n)
 
 
@@ -259,12 +287,11 @@ def honeypot_is(net, token):
 
 
 def own_sim(net, token):
-    url = os.environ.get("ALCHEMY_RPC", "")
-    if net != "eth" or not url or not token:
+    if net != "eth" or not token:
         return ""
     try:
         import sell_sim
-        return sell_sim.text(url, token)
+        return sell_sim.text(sell_sim.rpc_url(), token)
     except Exception:
         return ""
 
@@ -275,12 +302,18 @@ def tier(liq):
 
 def alert_text(p, net, safety, real_liq=None):
     t = tier(real_liq if real_liq is not None else p["liq"])
-    return ("[%s] new pool on %s | liquidity $%.0f | FDV $%.0f | dex %s\n"
-            "pool %s\nbuyers/sellers (5m): %s/%s  (1h): %s/%s\n"
-            "https://www.geckoterminal.com/%s/pools/%s\n%s\n"
-            "%s\nPlan: enter within minutes, exit with 50%% trailing stop or ~4h. Not financial advice.") % (
-        t or "feed", net, p["liq"], p["fdv"], p["dex"], p["addr"], p["m5"][2], p["m5"][3], p["h1"][2], p["h1"][3],
-        net, p["addr"], safety, trap_notes(p, real_liq, safety))
+    age = max(0, int((time.time() - p["created_ts"]) / 60)) if p["created_ts"] else -1
+    tok = p["base"].partition("_")[2]
+    sim = [x for x in safety.split("\n") if "simulation" in x]
+    return ("[%s] %s new pool | liquidity $%.0f | real money side: %s | FDV $%.0f | age %d min\n"
+            "VERDICT: %s\n"
+            "dex %s | buyers/sellers 5m %s/%s, 1h %s/%s\n%s%s\n"
+            "token %s\npool %s\nhttps://www.geckoterminal.com/%s/pools/%s\n"
+            "TRAP 4/5 - always: small size, private RPC, low slippage; creator can rug; real fill is worse than the chart.") % (
+        t or "feed", net.upper(), p["liq"], ("$%.0f" % real_liq) if real_liq is not None else "unknown", p["fdv"], age,
+        verdict(safety, real_liq, p), p["dex"], p["m5"][2], p["m5"][3], p["h1"][2], p["h1"][3],
+        ("\n".join(sim) + "\n") if sim else "", trap_notes(p, real_liq, safety) + ("\n" if trap_notes(p, real_liq, safety) else ""),
+        tok, p["addr"], net, p["addr"])
 
 
 def load_state():
@@ -358,6 +391,24 @@ def rotation():
     return PRIORITY + rest[i:] + rest[:i], i, len(rest)
 
 
+def prev_rates():
+    r = {}
+    path = os.path.join(OUT, "rates.txt")
+    if os.path.exists(path):
+        for ln in open(path, encoding="utf-8"):
+            c = ln.strip().split("|")
+            if c[0] == "R" and len(c) >= 4:
+                r[c[1]] = float(c[3])
+    return r
+
+
+def need_pages(net, default, rates):
+    """Pages to read per run: enough for the pools created in ~10 minutes (x1.5 safety), from the measured rate."""
+    if net in rates:
+        return min(10, max(1, math.ceil(rates[net] / 144.0 * 1.5 / 20)))
+    return default if net in PRIORITY else 1
+
+
 def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
     alert_nets = alert_nets or ALERT_NETS
     cursor = load_cursor()
@@ -368,13 +419,14 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
     sent = 0
     start, rotated = time.time(), 0
     SAT.clear()
+    RATES_PREV.update(prev_rates())
     for net in nets:
         if time.time() - start > DISCOVER_BUDGET_S:
             break
         rotated += net not in PRIORITY
         cursor_new = 0
         last = cursor.get(net, 0)
-        for page in range(1, (pages if net in PRIORITY[:2] else 1) + 1):
+        for page in range(1, need_pages(net, pages, RATES_PREV) + 1):
             js = api("/networks/%s/new_pools" % net, {"page": page})
             data = (js or {}).get("data") or []
             if not data:
@@ -406,7 +458,7 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
                     tok = p["base"].partition("_")[2]
                     if feed and "--feed-all" in sys.argv:
                         tg_send(feed, "new pool %s $%.0f %s" % (net, p["liq"], p["addr"]))
-                    if fresh and tier(p["liq"]):
+                    if fresh and tier(p["liq"]) and not (is_launch(p) and real is None):
                         if tier(real if real is not None else p["liq"]):
                             txt = alert_text(p, net, goplus(net, tok) + "\n" + honeypot_is(net, tok) + "\n" + own_sim(net, tok), real)
                             if net in alert_nets or "%s/%s" % (net, p["dex"]) in approved:
@@ -425,8 +477,11 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
             cursor[net] = max(cursor_new, last)
     save_cursor(cursor)
     if RATES:
-        with open(os.path.join(OUT, "rates.txt"), "a", encoding="utf-8") as fh:
-            for n_, r_ in RATES.items():
+        merged = dict(RATES_PREV)
+        for n_, r_ in RATES.items():
+            merged[n_] = 0.5 * merged[n_] + 0.5 * r_ if n_ in merged else r_          # smoothed pools/day
+        with open(os.path.join(OUT, "rates.txt"), "w", encoding="utf-8") as fh:
+            for n_, r_ in sorted(merged.items()):
                 fh.write("R|%s|%d|%.0f\n" % (n_, time.time(), r_))
     STATS.update(rotated=rotated, alerts=sent)
     return new
@@ -545,7 +600,7 @@ def selftest():
     assert parse_ohlcv(js) == [(200, 1.0, 2.0, 0.5, 1.5, 10.0), (140, 1.0, 1.0, 1.0, 1.0, 0.0)]
     assert iso_ts("bad") == 0
     assert tier(60000) == "S" and tier(25000) == "A" and tier(12000) == "B" and tier(6000) == "C" and tier(4000) == ""
-    assert "TRAP 5" in alert_text(p, "eth", "safety: ok") and "[B]" in alert_text(p, "eth", "safety: ok") and "geckoterminal.com/eth/pools/0xabc" in alert_text(p, "eth", "")
+    assert "TRAP 4/5" in alert_text(p, "eth", "safety: ok") and "VERDICT" in alert_text(p, "eth", "") and "[B]" in alert_text(p, "eth", "safety: ok") and "geckoterminal.com/eth/pools/0xabc" in alert_text(p, "eth", "")
     print("selftest OK")
 
 
@@ -592,7 +647,7 @@ def main():
             b, due = stage_b(max_calls, done, pending2, out)
             out.flush()
             c_n = stage_c(max_calls, out)
-    text = "GT COLLECT v1.3 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d telegram_errors=%s" % (
+    text = "GT COLLECT v2.2 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d telegram_errors=%s" % (
         a, b, due, CALLS[0], sorted(set(TG_ERRORS))[:3])
     print(text)
     if "--stage-a-only" in sys.argv:
