@@ -257,6 +257,16 @@ def report():
                       tax_in, tax_gone, hp_out, noroute),
                   "NOTE: the test buys and sells inside ONE call, so tokens that forbid selling in the same block also show as reverted.",
                   "meaning: an entry the bot cannot sell back is a total loss that a price-only backtest hides."]
+    V4F = D + "/sellsim_v4.txt"
+    if os.path.exists(V4F):
+        rows = [ln.strip().split("|") for ln in open(V4F) if ln.strip()]
+        ok = [c for c in rows if len(c) >= 6 and not c[2].startswith("error")]
+        if ok:
+            cnt = lambda f: sum(1 for c in ok if f(c))
+            L += ["", "=== OWN SELL SIMULATION - UNISWAP V4 (pools found by our collector, native-ETH quote; test at entry +5 min and exit +4 h) ===",
+                  "pools=%d (with a hook=%d) | sell REVERTED at entry=%d (still at exit=%d) | loss>=30%% at entry=%d | reverted/inconclusive (status 4)=%d | unsupported quote=%d" % (
+                      len(ok), cnt(lambda c: c[1] == "hook"), cnt(lambda c: c[2] == "2"), cnt(lambda c: c[2] == "2" and c[4] == "2"),
+                      cnt(lambda c: c[2] == "0" and c[3] and float(c[3]) >= 30), cnt(lambda c: c[2] == "4"), cnt(lambda c: c[2] == "5"))]
     if os.path.exists(HP_FILE):
         rows = [ln.strip().split("|") for ln in open(HP_FILE)]
         ok = [c for c in rows if len(c) > 5 and c[1] == "ok"]
