@@ -103,7 +103,7 @@ def exits():
     for tok, k in toks.items():
         row = posts.get(k.fid)
         lq = bt.liq_usd(k)
-        if not row or row[1] != "ATH" or row[2] >= 3600 or not lq or lq < 5000:
+        if not row or row[1] != "ATH" or row[2] >= 3600 or not lq or lq < 3000:
             continue
         c = list(zip(k.cm, k.ch, k.cl, k.cc))
         p0 = bt.price_at(k, k.ts0)
@@ -119,7 +119,7 @@ def exits():
                                               bt.cumv_at(k, ets + 86400))[1] + SIZE) * (.98 if stress else 1)
             return net_ret(simulate(cc, i, ex, stress), pe, val)
 
-        minl = ">=20k" if lq >= 20000 else "10-20k" if lq >= 10000 else "5-10k"
+        minl = ">=50k" if lq >= 50000 else "20-50k" if lq >= 20000 else "10-20k" if lq >= 10000 else "5-10k" if lq >= 5000 else "3-5k"
         for d in (12, 300):
             ets = k.ts0 + d
             buys = sum(1 for t, b in side.get(tok, []) if t <= ets and b)
@@ -146,7 +146,7 @@ def exits():
                     r = trade(int(later[0]) + 60, ex, stress)
                     if r is not None:
                         second[("STRESS" if stress else "normal", "2nd ATH alert, +60s, exit " + ex[0])].append((k.ts0, r))
-    L = ["EXITS REPORT (lab.py v1) - 2024 Ethereum data, fresh launches, liquidity >=5k, $100 per trade, gas $3",
+    L = ["EXITS REPORT (lab.py v1) - 2024 Ethereum data, fresh launches, liquidity >=3k, $100 per trade, gas $3",
          "Ranked by TRAIN cap10xPnL (no trade may count more than +1000%); TEST = last 40%. robustPnL = without best 1%.",
          "STRESS = worst price of the minute on entry and exit, plus 2% on proceeds. One 8-week bull sample.",
          "SOURCE: alerts of the OLD CoinRecords channel (2024-06-10 to 2024-08-03) + Ethereum on-chain data. Not the new channel.",
@@ -191,7 +191,7 @@ def paper():
         GAS = gas[key[0]]
         market = "%s/%s" % (key[0], dex)
         dead = 0 <= liq_end < 0.1 * liq
-        for th in (8000, 20000, 50000):
+        for th in (3000, 5000, 10000, 20000, 50000):
             if liq < th:
                 continue
             for ex in EXITS:
