@@ -1,31 +1,31 @@
 COVERAGE: pools RECORDED per network per day, by liquidity tier (real money side x2 when known, else reported liquidity)
 Recorded is not created: gaps happen when more pools appear than we can read (see status.txt 'possible gaps').
 net | days | per day >=3k | >=5k | >=10k | >=20k | last seen (UTC)
-base | 7 | 273 | 232 | 188 | 157 | 12-20 21:31
-solana | 7 | 247 | 164 | 125 | 67 | 12-20 21:33
-bsc | 7 | 231 | 226 | 182 | 130 | 12-20 21:31
-eth | 7 | 57 | 35 | 19 | 13 | 12-20 21:20
-ink | 2 | 96 | 56 | 6 | 2 | 12-20 21:06
-robinhood | 2 | 78 | 62 | 52 | 38 | 12-20 19:54
-elysium | 2 | 75 | 2 | 0 | 0 | 12-20 19:56
-near | 3 | 12 | 12 | 12 | 12 | 12-20 21:25
-polygon_pos | 8 | 3 | 3 | 3 | 3 | 12-20 18:04
+solana | 8 | 302 | 197 | 147 | 81 | 12-21 05:33
+base | 8 | 296 | 248 | 198 | 158 | 12-21 05:31
+bsc | 8 | 261 | 254 | 205 | 145 | 12-21 05:31
+eth | 8 | 54 | 33 | 18 | 12 | 12-21 05:30
+ink | 3 | 83 | 51 | 5 | 2 | 12-21 04:53
+robinhood | 3 | 69 | 57 | 49 | 38 | 12-21 05:35
+elysium | 3 | 65 | 2 | 0 | 0 | 12-21 05:37
+near | 4 | 10 | 10 | 10 | 10 | 12-21 03:23
+polygon_pos | 8 | 3 | 3 | 3 | 3 | 12-21 00:06
 arbitrum | 9 | 3 | 2 | 2 | 2 | 12-19 23:02
 x-layer | 2 | 6 | 5 | 5 | 0 | 12-20 13:06
 optimism | 7 | 2 | 1 | 0 | 0 | 12-20 16:24
-avax | 6 | 2 | 0 | 0 | 0 | 12-20 18:05
+avax | 6 | 2 | 0 | 0 | 0 | 12-20 21:55
 sui-network | 4 | 2 | 2 | 1 | 0 | 12-20 12:46
 anubis | 3 | 2 | 1 | 1 | 1 | 12-20 06:42
 cro | 3 | 1 | 1 | 0 | 0 | 12-19 16:54
 bittensor | 3 | 1 | 1 | 1 | 1 | 12-20 11:36
-ton | 1 | 2 | 0 | 0 | 0 | 12-20 16:47
-unichain | 2 | 1 | 1 | 1 | 0 | 12-19 17:37
 arc | 2 | 1 | 1 | 0 | 0 | 12-19 18:05
 stable | 1 | 2 | 1 | 1 | 1 | 12-19 18:05
 sonic | 1 | 2 | 0 | 0 | 0 | 12-20 19:13
-hyperevm | 1 | 1 | 1 | 0 | 0 | 12-19 17:42
+ton | 1 | 2 | 0 | 0 | 0 | 12-20 16:47
+hyperevm | 2 | 1 | 0 | 0 | 0 | 12-21 04:56
+unichain | 2 | 1 | 1 | 1 | 0 | 12-19 17:37
+core | 1 | 2 | 2 | 2 | 2 | 12-20 22:16
 kaia | 1 | 1 | 1 | 1 | 1 | 12-19 17:03
 starknet-alpha | 1 | 1 | 1 | 0 | 0 | 12-19 20:54
 cardano | 1 | 1 | 1 | 1 | 1 | 12-19 17:34
-core | 1 | 1 | 1 | 1 | 1 | 12-20 20:25
 pulsechain | 1 | 1 | 1 | 1 | 1 | 12-19 17:07
