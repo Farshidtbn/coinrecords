@@ -1,0 +1,39 @@
+name: bq
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "events (builds the table), pools or paths (exports)"
+        default: "events"
+      year:
+        description: "year"
+        default: "2024"
+      cap_gb:
+        description: "hard cap in GB (events ~200-400, pools/paths ~50)"
+        default: "400"
+permissions:
+  contents: write
+concurrency:
+  group: bq
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the BigQuery job
+        env:
+          GCP_SA_JSON: ${{ secrets.GCP_SA_JSON }}
+        run: |
+          pip install google-cloud-bigquery
+          python3 bq_pull.py "${{ inputs.job }}" "${{ inputs.year }}" "${{ inputs.cap_gb }}"
+      - name: Save
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/bq || true
+          git commit -m "bq ${{ inputs.job }} ${{ inputs.year }}" || echo "nothing to commit"
+          git pull --rebase -X theirs || true
+          git push || echo "nothing to push"
