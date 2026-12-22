@@ -3,14 +3,14 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "events (builds the table), pools or paths (exports)"
-        default: "events"
+        description: "catalog (lists datasets, free), pools or paths"
+        default: "catalog"
       year:
         description: "year"
         default: "2024"
       cap_gb:
-        description: "hard cap in GB (events ~200-400, pools/paths ~50)"
-        default: "400"
+        description: "hard cap in GB read by the job (pools ~400, paths ~250, catalog 0)"
+        default: "0"
 permissions:
   contents: write
 concurrency:
