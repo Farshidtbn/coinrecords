@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-gt_collect.py  v2.7  (stdlib only; free GeckoTerminal public API, no key)
+gt_collect.py  v2.8  (stdlib only; free GeckoTerminal public API, no key)
 
 Forward data collector for MANY networks (Ethereum, Base, Arbitrum, BSC, Polygon, Optimism, Avalanche, Solana ...).
 Each run:
@@ -256,6 +256,8 @@ def verdict(safety, real_liq, p):
     m = re.search(r"sell_tax=([0-9.]+)%", safety)
     m2 = re.search(r"round trip loss ([0-9.]+)%", safety)
     tax, rt = (float(m.group(1)) if m else None), (float(m2.group(1)) if m2 else None)
+    if "no tokens received" in safety:
+        return "DO NOT BUY - the test buy returned no tokens (pool empty, drained or blocked)"
     if any(x in safety for x in ("honeypot=YES", "SELL REVERTED", "cannot_sell_all=YES", "blacklist=YES", "FREEZE AUTHORITY SET")) or \
             (tax is not None and tax >= 30) or (rt is not None and rt >= 30):
         return "DO NOT BUY - sell test failed or very high tax"
@@ -353,22 +355,32 @@ def dex_ver(dex):
     return re.sub(r"[^A-Za-z0-9]+", "_", dex)
 
 
+def pct(x):
+    """Price-change text; absurd values of very young thin pools are not shown as numbers."""
+    return "%+.0f%%" % x if abs(x) <= 1000 else ">1000% (thin pool, ignore)"
+
+
 def alert_text(p, net, safety, real_liq=None, step=1):
     t = tier(real_liq if real_liq is not None else p["liq"])
     age = max(0, int((time.time() - p["created_ts"]) / 60)) if p["created_ts"] else -1
     tok = p["base"].partition("_")[2]
     sim = [x for x in safety.split("\n") if "simulation" in x or x.startswith("TOKEN") or "jupiter" in x]
     R = (real_liq if real_liq is not None else (None if is_launch(p) else p["liq"]))
-    size = ("size guide: up to $%.0f moves the price about 2%%, $%.0f about 4%% (real money side)" % (R / 2 * 0.00995, R / 2 * 0.0198)) if R else "size guide: unknown (real money side unknown)"
-    return ("[%s] %s %s new pool | liquidity $%.0f | real money side: %s | FDV $%.0f | age %d min\n"
+    size = ("size guide (price impact of ONE trade): up to $%.0f = ~1%%, $%.0f = ~2%%, $%.0f = ~4%% (real money side; selling back costs the same again)" % (
+        R / 2 * 0.00499, R / 2 * 0.00995, R / 2 * 0.0198)) if R else "size guide: unknown (real money side unknown)"
+    if real_liq is not None:
+        money = "REAL money in pool $%.0f%s" % (real_liq, (" (the 'liquidity' $%.0f shown elsewhere is inflated x%.0f)" % (p["liq"], p["liq"] / real_liq)) if real_liq > 0 and p["liq"] > 5 * real_liq else "")
+    else:
+        money = "real money UNKNOWN (reported liquidity $%.0f is NOT reliable)" % p["liq"] if is_launch(p) else "liquidity $%.0f" % p["liq"]
+    return ("[%s] %s %s new pool | %s | FDV $%.0f | age %d min\n"
             "#%s #%s #t_%s (1/%d)\n"
             "VERDICT: %s\n"
-            "dex %s | buyers/sellers 5m %s/%s, 1h %s/%s | price change 5m %+.0f%%, 1h %+.0f%%\n%s\n%s%s\n"
+            "dex %s | buyers/sellers 5m %s/%s, 1h %s/%s | price change 5m %s, 1h %s\n%s\n%s%s\n"
             "token %s\npool %s\nhttps://www.geckoterminal.com/%s/pools/%s\n"
             "Reminder (every new token): small size, private RPC, low slippage; creator can rug; real fill is worse than the chart.") % (
-        t or "feed", net.upper(), dex_ver(p["dex"]), p["liq"], ("$%.0f" % real_liq) if real_liq is not None else "unknown", p["fdv"], age,
+        t or "feed", net.upper(), dex_ver(p["dex"]), money, p["fdv"], age,
         net.upper(), dex_ver(p["dex"]), (tok[2:8] if tok else "x"), len(FOLLOW) + 1,
-        verdict(safety, real_liq, p), p["dex"], p["m5"][2], p["m5"][3], p["h1"][2], p["h1"][3], p.get("pc5", 0), p.get("pc1", 0), size,
+        verdict(safety, real_liq, p), p["dex"], p["m5"][2], p["m5"][3], p["h1"][2], p["h1"][3], pct(p.get("pc5", 0)), pct(p.get("pc1", 0)), size,
         ("\n".join(sim) + "\n") if sim else "", trap_notes(p, real_liq, safety) + ("\n" if trap_notes(p, real_liq, safety) else ""),
         tok, p["addr"], net, p["addr"])
 
@@ -930,7 +942,7 @@ def main():
             b, due = stage_b(max_calls, done, pending2, out)
             out.flush()
             c_n = stage_c(max_calls, out)
-    text = "GT COLLECT v2.7 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d telegram_errors=%s" % (
+    text = "GT COLLECT v2.8 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d telegram_errors=%s" % (
         a, b, due, CALLS[0], sorted(set(TG_ERRORS))[:3])
     print(text)
     if "--stage-a-only" in sys.argv:
