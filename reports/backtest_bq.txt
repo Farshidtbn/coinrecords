@@ -1,0 +1,54 @@
+BIGQUERY BACKTEST (lab.py bq) - Ethereum Uniswap V2, all fresh pools with enough liquidity, no channel needed
+pools in file=0, with usable path=0. Prices are the LAST Sync of each minute (no intra-minute high/low); window = first 6 h after the first liquidity.
+Costs: fee 0.3% each way, real reserves for price impact, gas 3$ per transaction, $100 per trade. STRESS = +1% worse entry and -2% on proceeds.
+ETH price assumption per year (only for bands/size): {2024: 3300.0, 2025: 2800.0, 2026: 2800.0}
+Ranked by TRAIN cap10xPnL (no trade counts more than +1000%); TEST = last 40% in time.
+TRAPS: V2 only; honeypots/taxes are not removed here (run sell_sim for that); MEV not modelled except STRESS.
+
+=== normal: ALL BANDS, best 20 configs ===
+configs=0, positive cap10x PnL in BOTH halves=0
+not enough trades yet
+
+--- normal, band >=50k: best entry+exit ---
+configs=0, positive cap10x PnL in BOTH halves=0
+not enough trades yet
+
+--- normal, band 20-50k: best entry+exit ---
+configs=0, positive cap10x PnL in BOTH halves=0
+not enough trades yet
+
+--- normal, band 10-20k: best entry+exit ---
+configs=0, positive cap10x PnL in BOTH halves=0
+not enough trades yet
+
+--- normal, band 5-10k: best entry+exit ---
+configs=0, positive cap10x PnL in BOTH halves=0
+not enough trades yet
+
+--- normal, band 3-5k: best entry+exit ---
+configs=0, positive cap10x PnL in BOTH halves=0
+not enough trades yet
+
+=== STRESS: ALL BANDS, best 20 configs ===
+configs=0, positive cap10x PnL in BOTH halves=0
+not enough trades yet
+
+--- STRESS, band >=50k: best entry+exit ---
+configs=0, positive cap10x PnL in BOTH halves=0
+not enough trades yet
+
+--- STRESS, band 20-50k: best entry+exit ---
+configs=0, positive cap10x PnL in BOTH halves=0
+not enough trades yet
+
+--- STRESS, band 10-20k: best entry+exit ---
+configs=0, positive cap10x PnL in BOTH halves=0
+not enough trades yet
+
+--- STRESS, band 5-10k: best entry+exit ---
+configs=0, positive cap10x PnL in BOTH halves=0
+not enough trades yet
+
+--- STRESS, band 3-5k: best entry+exit ---
+configs=0, positive cap10x PnL in BOTH halves=0
+not enough trades yet

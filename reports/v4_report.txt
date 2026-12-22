@@ -27,6 +27,7 @@ max=16.386 end=0.000 x=0.93 swaps=201 quote=ETH pool=0xc1bcd9a3f313661b9626dee7f
 max=15.221 end=11.385 x=2.90 swaps=2816 quote=ETH pool=0x4327ca2098b9665d24067190e094c9c069481ce7dbe1a63bb7036cf76b3e4331
 max=14.775 end=0.000 x=0.95 swaps=826 quote=ETH pool=0x5c9f5692598b8a7302ee7f896cb848a84e0069ad576f12d8017914b9ed8719cc
 max=14.614 end=8.288 x=145.13 swaps=1129 quote=ETH pool=0xe2f2f00a58b32d39160b1d9550d8f84d523aca438b5fb7d13f588e59aa166ea7
+max=14.270 end=0.000 x=0.95 swaps=302 quote=ETH pool=0x2424e6fbfc69b39ea81ecd58f2c06e9392600b849e4ee660a4b5315ee7c0033e
 max=14.188 end=14.188 x=215.18 swaps=44 quote=ETH pool=0x91ad9fa88e3cecb2ee16daf73c77a714679a6ff688bea5b870ea33ca29b70bf4
 max=13.603 end=13.603 x=0.00 swaps=15 quote=ETH pool=0x19f8665fb735c85b27ee1cce3fe39ed917fcee393cd78b3e919b441d381d5f3b
 max=13.517 end=2.220 x=2.77 swaps=1910 quote=0xc02aaa pool=0x643e9a1abc5df455a1c621a9de7684542d38ca9e4f8514b57cdd73e44df83086
@@ -56,6 +57,7 @@ max=5.962 end=3.740 x=12.78 swaps=217 quote=ETH pool=0xbf7b6e502d8dea6522d369bda
 max=5.839 end=1.752 x=1.86 swaps=355 quote=ETH pool=0xe083e12c5add027a34b3c7b9556b47bfe5ee9f17180e48bb4d8ea00f535d443f
 max=5.757 end=-0.001 x=0.96 swaps=226 quote=ETH pool=0x1d8dbc748510e6a36083da5877233eb6ece64f2bca63393ac2307c2a3288351b
 max=5.664 end=3.272 x=25.31 swaps=178 quote=ETH pool=0xf475dc5690c35db85d5325731af4cb762029d5143615a9a4f82a43ccf2503e33
+max=5.612 end=0.000 x=0.95 swaps=197 quote=ETH pool=0x7010ae7eaccf2ba265a88a269a8ebc744fbe56da44bb696df9d0964814fdfcab
 max=5.557 end=-0.000 x=0.92 swaps=64 quote=ETH pool=0x0e266bcc29013973fe152376a972f57550ff2c21eb72a5a22b18eaa23fb1cfd6
 max=5.284 end=3.397 x=25.97 swaps=383 quote=ETH pool=0x7bdb17b1b90e75d2f8d7a3d3b72bbc8dd0a44d516c20f4cea67c18b2669f8222
 max=5.200 end=0.000 x=0.91 swaps=81 quote=ETH pool=0x2f57995cd503f2c354dfb7051a109e03b07b51326cf54fa786bf020b04c8d412
@@ -73,10 +75,14 @@ max=4.200 end=0.000 x=0.40 swaps=43 quote=ETH pool=0x34a731942b0487d56afc205d961
 max=3.695 end=-0.001 x=0.93 swaps=121 quote=ETH pool=0x8da2af24f5990b8731fe6c063cc9ef527768e3d5c5bb22d2c618087c6c0baa15
 max=3.673 end=0.000 x=0.95 swaps=142 quote=ETH pool=0x8601ee932d6df145f38333061ea2dd1a61f4b3e303dfdfbec0a91e294d350acb
 max=3.532 end=-0.001 x=0.92 swaps=67 quote=ETH pool=0xa7962ee0a4c61b21a34e7988dbe76fd822f54f6181e02e7d69115b2f48a60d32
+max=3.406 end=-0.000 x=0.95 swaps=81 quote=ETH pool=0xfab60b81bf833259692a6ef57845fdd6e11b325d3129a003b760184f969d8b24
 max=3.051 end=0.000 x=0.95 swaps=109 quote=ETH pool=0x6a6461f9e8eb97ce0146cf2bb533d3a7cf225a8b79b6dfb02a9c10491811e7ef
 max=2.863 end=2.863 x=10.02 swaps=40 quote=ETH pool=0x268c0bf89c564c00cb188affca265700db869196088d14873641755879504c69
 max=2.732 end=2.732 x=1.04 swaps=25 quote=ETH pool=0xbc3f58fd1e46f36ebbc8c5680201b8dfcafb61c49a86d39d81f2618b389e4210
+max=2.600 end=0.000 x=0.95 swaps=118 quote=ETH pool=0xa9256f04ba0dda51eaf60b2227d53268a364dc7421f1103179d87f2818f7d767
+max=2.312 end=0.000 x=0.95 swaps=54 quote=ETH pool=0x5c2f9b3d86f4e6a6ae882d7cc225e9cbe454acfa3336cf1fd2c82671a318aacf
 max=2.302 end=2.243 x=10.09 swaps=32 quote=ETH pool=0xb2f9a402b9c247179ab46765c3d20ca686adcdeebb8e7cd6a3c681c65688ef0a
+max=2.278 end=1.216 x=4.55 swaps=51 quote=ETH pool=0x0ba457e1ae13445e151edbb414aa2df92ff7620d47bcd1c9c5010ef827951850
 max=2.002 end=2.002 x=5.75 swaps=44 quote=ETH pool=0x02e3b25fd3d4082fa1e58d40ca1ed6f8cfdbc7add680c9059d9e15c325856998
 max=1.877 end=1.877 x=7.58 swaps=43 quote=ETH pool=0xb7bd70ade1137a85b70a8ade13316155e62ffb4a051bb379167f232bb6a56dd6
 max=1.819 end=1.819 x=5.38 swaps=45 quote=ETH pool=0xfe838424e49505898dbb2f30e5274127c1e3db791614b2b6584bd8e2533ef430
@@ -85,10 +91,12 @@ max=1.313 end=1.152 x=1.61 swaps=21 quote=ETH pool=0x2d1c5e1f5029640cbec1f2c98e0
 max=1.198 end=1.198 x=9.27 swaps=22 quote=ETH pool=0x4e216a583e000d48a71d26f2a7b5674700bfe0656c79ee4cd94bbbf5c292ee3a
 max=0.708 end=0.013 x=0.97 swaps=15 quote=ETH pool=0x2204047e44258b60af7af52e355734bf82fcb0c6c00e392749e13b158c54db01
 max=0.586 end=0.324 x=1.10 swaps=32 quote=ETH pool=0x138a44a52fac299a1f3f3c8bc79f1f276f84d3354977f3ebe66f2b62cfdc7aaa
+max=0.583 end=-0.000 x=0.98 swaps=33 quote=ETH pool=0x3c287ecc943be0df9961639fe9b84c7d1c03291bf86df85debce110629f4f806
 max=0.452 end=0.003 x=1.00 swaps=18 quote=ETH pool=0x35316600ff9b5058ae062f24c8316911dec528cd55c8e35d1f4561a37be64608
 max=0.384 end=0.000 x=0.97 swaps=8 quote=ETH pool=0x543c5154700700522f58e71328cd8ac3412a47f1bdc0835002d5ac3540abc70f
 max=0.376 end=0.368 x=1.05 swaps=33 quote=ETH pool=0x421631b4ae1bfbda1bce5eda0781e6d1eba5763a1db885143d414e912cea2a1b
 max=0.257 end=-0.305 x=0.81 swaps=78 quote=ETH pool=0x08848bfd5aab26ddc1271c746f996d2e904428a8c5a1c1c5aff89ff98b674ade
+max=0.249 end=0.000 x=0.96 swaps=11 quote=ETH pool=0xc8d9c33dba8b5dd04aa55e5abd558b8635a9ac947cbce7866797a187c9ced67d
 max=0.244 end=-0.000 x=0.96 swaps=6 quote=ETH pool=0x3900b408d274f5d0806eb0fba0be7dec2d57405e71914f094dc4790378d33385
 max=0.233 end=-0.000 x=0.99 swaps=8 quote=ETH pool=0x017d881b425ede21556f31af60627b41312e0e80bc6e10d9320dfbbdcb7bb230
 max=0.179 end=-0.000 x=0.99 swaps=11 quote=ETH pool=0xe6a743c640f303f854990a562571fe954c37b312ccff99b905b6a87ddb49c1bc
@@ -97,6 +105,7 @@ max=0.162 end=0.000 x=0.99 swaps=10 quote=ETH pool=0xa4e6995729ae213428cf8c98e87
 max=0.144 end=0.000 x=0.95 swaps=2 quote=ETH pool=0xd865ed8aecbe527bf39e48e7d282b42ec338b6278682c42be94da636cda53c5c
 max=0.130 end=-0.000 x=0.98 swaps=6 quote=ETH pool=0x380ec3c5c44350a41d3f35731e39d35abcda83477778b86d947f2037db755f7a
 max=0.127 end=0.000 x=0.98 swaps=8 quote=ETH pool=0xc7a0c689851f510fcdd9b6648a6db9c4a928a3daf8cf9f4f4ec8557320d1f750
+max=0.101 end=0.000 x=1.00 swaps=2 quote=0xdac17f pool=0xb2b87b8fa3fe5dcf8b9eae65aaa78dd89b91aea215f32da4252931d1b68cada2
 max=0.074 end=0.074 x=1.00 swaps=18 quote=ETH pool=0x028484249a8bfd28de087a8613f8537a3c27fdee3eec5dde187a684db3fad8e8
 max=0.049 end=-16.203 x=1.00 swaps=79 quote=ETH pool=0x776053801142ff9bd3810dcfbb0198b5ca3ef0ec5e9aa567718f29ed00cd3659
 max=0.040 end=0.040 x=1.00 swaps=5 quote=ETH pool=0xc689103f466436b2e44f53842701bf5104a4f9ce0721cbaaeb0545206bfb3899
