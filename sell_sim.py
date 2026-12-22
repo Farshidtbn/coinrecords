@@ -171,8 +171,13 @@ def text_chain(net, token, dex=""):
             3: "own sell simulation (%s): no tokens received" % net}.get(st, "own sell simulation: ?")
 
 
-def solana_text(mint):
-    """Solana is not EVM: no buy/sell simulation here. Reads the mint account: freeze/mint authority and Token-2022 fee extension."""
+SOL_MINT = "So11111111111111111111111111111111111111112"
+JUPITER = "https://lite-api.jup.ag/swap/v1/quote"          # keyless quote endpoint (availability not verified)
+
+
+def solana_text(mint, price_usd=None):
+    """Solana is not EVM: no buy/sell simulation. (1) mint account: freeze/mint authority, Token-2022 fee extension;
+    (2) Jupiter quote of SELLING about $100 of the token for SOL: is there a route and how much does it move the price."""
     body = {"jsonrpc": "2.0", "id": 1, "method": "getAccountInfo", "params": [mint, {"encoding": "jsonParsed"}]}
     try:
         req = urllib.request.Request(os.environ.get("SOLANA_RPC", "").strip() or SOLANA_RPC, json.dumps(body).encode(),
@@ -190,6 +195,19 @@ def solana_text(mint):
         out += "\nFREEZE AUTHORITY SET - the owner can freeze holders (cannot sell)"
     if "transferFeeConfig" in ext:
         out += "\nToken-2022 transfer fee extension present (tax on every transfer)"
+    if price_usd and price_usd > 0 and info.get("decimals") is not None:
+        raw = int(100.0 / price_usd * 10 ** int(info["decimals"]))
+        try:
+            url = "%s?inputMint=%s&outputMint=%s&amount=%d&slippageBps=500" % (JUPITER, mint, SOL_MINT, raw)
+            q = json.loads(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=20).read().decode())
+            if q.get("outAmount"):
+                out += "\njupiter sell route for about $100: out %.4f SOL, price impact %.1f%%" % (int(q["outAmount"]) / 1e9, abs(float(q.get("priceImpactPct") or 0)) * 100)
+            else:
+                out += "\njupiter sell route for about $100: NO ROUTE"
+        except urllib.error.HTTPError as e:
+            out += "\njupiter sell route for about $100: NO ROUTE (HTTP %d)" % e.code if e.code in (400, 404) else "\njupiter sell route: unavailable (HTTP %d)" % e.code
+        except Exception as e:
+            out += "\njupiter sell route: unavailable (%s)" % type(e).__name__
     return out
 
 
