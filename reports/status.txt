@@ -1,7 +1,7 @@
-2026-12-22 18:15 UTC
-DISCOVER GT COLLECT v2.8 new_pools_recorded=43 candles_done=0 due_total=0 calls=26 telegram_errors=[]
-other networks scanned this run=4 of 219, alerts sent=1, rate-limit answers (429)=6
+2026-12-22 18:20 UTC
+DISCOVER GT COLLECT v2.8 new_pools_recorded=30 candles_done=0 due_total=0 calls=27 telegram_errors=[]
+other networks scanned this run=6 of 219, alerts sent=1, rate-limit answers (429)=6
 networks with possible gaps (page limit reached, all pools new): 1 solana
-ESTIMATED NEW POOLS PER DAY (this run): solana=28800, base=3235, bsc=3018, eth=417, arbitrum=16
-runner IP (masked): 134.138.62.*
+ESTIMATED NEW POOLS PER DAY (this run): solana=20874, base=2835, bsc=2305, eth=392, arbitrum=16
+runner IP (masked): 20.169.58.*
 messages waiting in the queue: 0, dropped (too old or failed 6 times): 0
