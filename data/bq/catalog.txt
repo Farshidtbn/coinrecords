@@ -1,0 +1,307 @@
+DATASET bitcoin_blockchain
+  TABLE blocks
+  TABLE transactions
+DATASET blockchain_analytics_ethereum_mainnet_us
+  TABLE accounts
+  TABLE accounts_state
+  TABLE accounts_state_by_address
+  TABLE blocks
+  TABLE decoded_events
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, event_hash:STRING, event_signature:STRING, topics:STRING, args:JSON, removed:BOOLEAN
+  TABLE logs
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, data:STRING, topics:STRING, removed:BOOLEAN
+  TABLE receipts
+  TABLE token_transfers
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, event_index:INTEGER, batch_index:INTEGER, address:STRING, event_type:STRING, event_hash:STRING, event_signature:STRING, operator_address:STRING, from_address:STRING, to_address:STRING, token_id:STRING, quantity:STRING, removed:BOOLEAN
+  TABLE traces
+  TABLE transactions
+  TABLE transactions_by_from_address
+  TABLE transactions_by_to_address
+DATASET crypto_aptos_mainnet_us
+  TABLE blocks
+  TABLE changes
+  TABLE events
+  TABLE modules
+  TABLE resources
+  TABLE signatures
+  TABLE table_items
+  TABLE transactions
+DATASET crypto_aptos_testnet_us
+  TABLE blocks
+  TABLE changes
+  TABLE events
+  TABLE modules
+  TABLE resources
+  TABLE signatures
+  TABLE table_items
+  TABLE transactions
+DATASET crypto_band
+  TABLE block_events
+  TABLE blocks
+  TABLE errors
+  TABLE logs
+    COLUMNS block_height:INTEGER, block_timestamp:TIMESTAMP, block_timestamp_truncated:TIMESTAMP, txhash:STRING, log_index:INTEGER, msg_index:INTEGER, log:STRING, events:RECORD
+  TABLE messages
+  TABLE oracle_requests
+  TABLE transactions
+DATASET crypto_bitcoin
+  TABLE blocks
+  TABLE inputs
+  TABLE outputs
+  TABLE transactions
+DATASET crypto_bitcoin_cash
+  TABLE blocks
+  TABLE inputs
+  TABLE outputs
+  TABLE transactions
+DATASET crypto_dash
+  TABLE blocks
+  TABLE inputs
+  TABLE outputs
+  TABLE transactions
+DATASET crypto_dogecoin
+  TABLE blocks
+  TABLE inputs
+  TABLE outputs
+  TABLE transactions
+DATASET crypto_ethereum
+  TABLE amended_tokens
+  TABLE balances
+  TABLE blocks
+  TABLE contracts
+  TABLE logs
+    COLUMNS log_index:INTEGER, transaction_hash:STRING, transaction_index:INTEGER, address:STRING, data:STRING, topics:STRING, block_timestamp:TIMESTAMP, block_number:INTEGER, block_hash:STRING
+  TABLE token_supply_latest
+  TABLE token_transfers
+    COLUMNS token_address:STRING, from_address:STRING, to_address:STRING, value:STRING, transaction_hash:STRING, log_index:INTEGER, block_timestamp:TIMESTAMP, block_number:INTEGER, block_hash:STRING
+  TABLE tokens
+  TABLE tokens_latest
+  TABLE traces
+  TABLE transactions
+DATASET crypto_ethereum_classic
+  TABLE balances
+  TABLE blocks
+  TABLE contracts
+  TABLE logs
+    COLUMNS log_index:INTEGER, transaction_hash:STRING, transaction_index:INTEGER, address:STRING, data:STRING, topics:STRING, block_timestamp:TIMESTAMP, block_number:INTEGER, block_hash:STRING
+  TABLE token_transfers
+    COLUMNS token_address:STRING, from_address:STRING, to_address:STRING, value:STRING, transaction_hash:STRING, log_index:INTEGER, block_timestamp:TIMESTAMP, block_number:INTEGER, block_hash:STRING
+  TABLE tokens
+  TABLE traces
+  TABLE transactions
+DATASET crypto_iotex
+  TABLE actions
+  TABLE blocks
+  TABLE errors
+  TABLE initial_balances
+  TABLE logs
+    COLUMNS height:INTEGER, timestamp:TIMESTAMP, action_hash:STRING, contract_address:STRING, topics:BYTES, data:BYTES, index:INTEGER
+  TABLE transaction_logs
+DATASET crypto_kusama
+  (cannot list: BadRequest)
+DATASET crypto_litecoin
+  TABLE blocks
+  TABLE inputs
+  TABLE outputs
+  TABLE transactions
+DATASET crypto_multiversx_mainnet_eu
+  TABLE accounts
+  TABLE accountsesdt
+  TABLE accountsesdthistory
+  TABLE accountshistory
+  TABLE blocks
+  TABLE delegators
+  TABLE epochinfo
+  TABLE events
+  TABLE executionresults
+  TABLE miniblocks
+  TABLE operations
+  TABLE receipts
+  TABLE rounds
+  TABLE scdeploys
+  TABLE tokens
+  TABLE validators
+  TABLE view_scresults
+  TABLE view_transactions
+DATASET crypto_near_mainnet_us
+  TABLE account_changes
+  TABLE accounts
+  TABLE blocks
+  TABLE chunks
+  TABLE circulating_supply
+  TABLE execution_outcomes
+  TABLE ft_balances_daily
+  TABLE ft_events
+  TABLE ft_events_contracts_by_account
+  TABLE ft_events_contracts_by_account_history
+  TABLE ft_events_contracts_by_account_recent
+  TABLE nft_events
+  TABLE nft_events_contracts_by_account
+  TABLE nft_events_contracts_by_account_history
+  TABLE nft_events_contracts_by_account_recent
+  TABLE receipt_actions
+  TABLE receipt_details
+  TABLE receipt_origin_transaction
+  TABLE transaction_actions
+  TABLE transactions
+DATASET crypto_polkadot
+  (cannot list: BadRequest)
+DATASET crypto_polygon
+  TABLE blocks
+  TABLE contracts
+  TABLE load_metadata
+  TABLE logs
+    COLUMNS log_index:INTEGER, transaction_hash:STRING, transaction_index:INTEGER, address:STRING, data:STRING, topics:STRING, block_timestamp:TIMESTAMP, block_number:INTEGER, block_hash:STRING
+  TABLE token_transfers
+    COLUMNS token_address:STRING, from_address:STRING, to_address:STRING, value:STRING, transaction_hash:STRING, log_index:INTEGER, block_timestamp:TIMESTAMP, block_number:INTEGER, block_hash:STRING
+  TABLE tokens
+  TABLE traces
+  TABLE transactions
+DATASET crypto_solana_mainnet_us
+  TABLE Accounts
+  TABLE Block Rewards
+  TABLE Blocks
+  TABLE Instructions
+  TABLE Token Transfers
+  TABLE Tokens
+  TABLE Transactions
+  TABLE tmp_weekly_usage
+DATASET crypto_sui_mainnet_us
+  TABLE CHECKPOINT
+  TABLE EVENT
+  TABLE MOVE_CALL
+  TABLE MOVE_CALL_OLD
+  TABLE MOVE_PACKAGE
+  TABLE OBJECT
+  TABLE TRANSACTION
+  TABLE TRANSACTION_OBJECT
+  TABLE ausd_token_objects
+  TABLE fdusd_token_objects
+  TABLE pool_objects
+  TABLE sui_token_objects
+  TABLE sui_token_objects_prev
+  TABLE suilend_main_pool_objects
+  TABLE transaction_values_view
+  TABLE treasury_cap_objects
+  TABLE usdc_token_objects
+  TABLE usdt_token_objects
+  TABLE usdy_token_objects
+DATASET crypto_tezos
+  TABLE activate_account_operations
+  TABLE balance_updates
+  TABLE ballot_operations
+  TABLE blocks
+  TABLE delegation_operations
+  TABLE double_baking_evidence_operations
+  TABLE double_endorsement_evidence_operations
+  TABLE double_preendorsement_evidence_operations
+  TABLE endorsement_operations
+  TABLE endorsement_with_slot_operations
+  TABLE migrations
+  TABLE origination_operations
+  TABLE preendorsement_operations
+  TABLE proposals_operations
+  TABLE register_global_constant_operations
+  TABLE reveal_operations
+  TABLE seed_nonce_revelation_operations
+  TABLE set_deposits_limit_operations
+  TABLE transaction_operations
+DATASET crypto_theta
+  TABLE blocks_and_transactions
+  TABLE blocks_and_transactions_error_records
+DATASET crypto_zcash
+  TABLE blocks
+  TABLE inputs
+  TABLE outputs
+  TABLE transactions
+DATASET crypto_zilliqa
+  TABLE ds_blocks
+  TABLE event_logs
+  TABLE exceptions
+  TABLE transactions
+  TABLE transitions
+  TABLE tx_blocks
+DATASET ethereum_blockchain
+  TABLE blocks
+  TABLE contracts
+  TABLE live_blocks
+  TABLE live_contracts
+  TABLE live_logs
+  TABLE live_token_tokens
+  TABLE live_token_traces
+  TABLE live_token_transfers
+  TABLE live_transactions
+  TABLE logs
+    COLUMNS log_index:INTEGER, transaction_hash:STRING, transaction_index:INTEGER, address:STRING, data:STRING, topics:STRING, block_timestamp:TIMESTAMP, block_number:INTEGER, block_hash:STRING
+  TABLE token_transfers
+    COLUMNS token_address:STRING, from_address:STRING, to_address:STRING, value:STRING, transaction_hash:STRING, log_index:INTEGER, block_timestamp:TIMESTAMP, block_number:INTEGER, block_hash:STRING
+  TABLE tokens
+  TABLE traces
+  TABLE transactions
+DATASET goog_blockchain_arbitrum_one_us
+  TABLE blocks
+  TABLE decoded_events
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, event_hash:STRING, event_signature:STRING, topics:STRING, args:JSON, removed:BOOLEAN
+  TABLE logs
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, data:STRING, topics:STRING, removed:BOOLEAN
+  TABLE receipts
+  TABLE transactions
+DATASET goog_blockchain_avalanche_contract_chain_us
+  TABLE blocks
+  TABLE decoded_events
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, event_hash:STRING, event_signature:STRING, topics:STRING, args:JSON, removed:BOOLEAN
+  TABLE logs
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, data:STRING, topics:STRING, removed:BOOLEAN
+  TABLE receipts
+  TABLE transactions
+DATASET goog_blockchain_cronos_mainnet_us
+  TABLE blocks
+  TABLE decoded_events
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, event_hash:STRING, event_signature:STRING, topics:STRING, args:JSON, removed:BOOLEAN
+  TABLE logs
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, data:STRING, topics:STRING, removed:BOOLEAN
+  TABLE receipts
+  TABLE transactions
+DATASET goog_blockchain_ethereum_mainnet_us
+  TABLE accounts
+  TABLE accounts_state
+  TABLE accounts_state_by_address
+  TABLE blocks
+  TABLE decoded_events
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, event_hash:STRING, event_signature:STRING, topics:STRING, args:JSON, removed:BOOLEAN
+  TABLE logs
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, data:STRING, topics:STRING, removed:BOOLEAN
+  TABLE receipts
+  TABLE token_transfers
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, event_index:INTEGER, batch_index:INTEGER, address:STRING, event_type:STRING, event_hash:STRING, event_signature:STRING, operator_address:STRING, from_address:STRING, to_address:STRING, token_id:STRING, quantity:STRING, removed:BOOLEAN
+  TABLE traces
+  TABLE transactions
+  TABLE transactions_by_from_address
+  TABLE transactions_by_to_address
+DATASET goog_blockchain_optimism_mainnet_us
+  TABLE blocks
+  TABLE decoded_events
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, event_hash:STRING, event_signature:STRING, topics:STRING, args:JSON, removed:BOOLEAN
+  TABLE logs
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, data:STRING, topics:STRING, removed:BOOLEAN
+  TABLE receipts
+  TABLE transactions
+DATASET goog_blockchain_polygon_mainnet_us
+  TABLE blocks
+  TABLE decoded_events
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, event_hash:STRING, event_signature:STRING, topics:STRING, args:JSON, removed:BOOLEAN
+  TABLE logs
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, data:STRING, topics:STRING, removed:BOOLEAN
+  TABLE receipts
+  TABLE transactions
+DATASET goog_blockchain_tron_mainnet_us
+  TABLE blocks
+  TABLE decoded_events
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, event_hash:STRING, event_signature:STRING, topics:STRING, args:JSON, removed:BOOLEAN
+  TABLE logs
+    COLUMNS block_hash:STRING, block_number:INTEGER, block_timestamp:TIMESTAMP, transaction_hash:STRING, transaction_index:INTEGER, log_index:INTEGER, address:STRING, data:STRING, topics:STRING, removed:BOOLEAN
+  TABLE receipts
+  TABLE transactions
+  TABLE tron_internal_transactions
+DATASET lakehouse-public-data.crypto_ethereum
+  TABLE transactions
