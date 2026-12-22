@@ -68,3 +68,8 @@ K|1797971428|launchpad pool, real money unknown|robinhood|20452|0xbd7d5c90f2973a
 K|1797971428|launchpad pool, real money unknown|robinhood|8357|0x39db1b36215eb0696ba886463f4dd6198f0aacdd777dc416d0cb69d98113a7bd
 K|1797971428|launchpad pool, real money unknown|robinhood|19996|0x2a5731a4e19757b8593642c23c299117688cd8a7b4de6c90de0286304fef697a
 K|1797971428|launchpad pool, real money unknown|robinhood|20436|0xc87bde4ab6ff3406f62719b64c9d37ebd63f641bda216dae6cf2c6c7873a3ca6
+K|1797971697|launchpad pool, real money unknown|base|30339|0x80f9c24e515edb5fa19f39af08df5ce3230139237716790043d4b707cd3646a4
+K|1797971697|launchpad pool, real money unknown|solana|26837|4jndrryzoqfqxvxhi1b3wjvgknarp855zbtxqixojxao
+K|1797971697|launchpad pool, real money unknown|solana|23533|61tc9qrw858rausxhqmkeezw7rrw8n6td9ykqbjrr4e
+K|1797971697|launchpad pool, real money unknown|solana|14979|a5tbgetmldqnq6xnv63jbwkf2yythljjd7mdh8bxxdjg
+K|1797971697|launchpad pool, real money unknown|solana|7630|kygepkjet1h6jwsxvnes2vj7ievjmqhfktvbxbxyhwr
