@@ -17,30 +17,32 @@ EXITS = [
     ("dyn trail 50/30/20", [], [(0, .5), (1, .3), (4, .2)], 86400),
 ]
 
-def simulate(c, i0, ex, stress=False):
-    """c = [(minute_ts, high, low, close)]; returns list of (fraction, sell_price)."""
+def simulate(c, i0, ex, stress=False, track=False):
+    """c = [(minute_ts, high, low, close)]; returns list of (fraction, sell_price) (or (fraction, price, index) with track=True)."""
     _, tps, trails, hold = ex
     pe = c[i0][1] if stress else c[i0][3]
     hwm, left, sells, taken = pe, 1.0, [], 0
     end = c[i0][0] + hold
-    last = c[i0]
-    for ts, h, l, cl in c[i0 + 1:]:
+    last, lastj = c[i0], i0
+    mk = (lambda fr, px, j: (fr, px, j)) if track else (lambda fr, px, j: (fr, px))
+    for j, (ts, h, l, cl) in enumerate(c[i0 + 1:], i0 + 1):
         if ts > end:
             break
-        last = (ts, h, l, cl)
+        last, lastj = (ts, h, l, cl), j
         drop = None
         for g, d in trails:
             if hwm >= pe * (1 + g):
                 drop = d
         if drop is not None and cl <= hwm * (1 - drop):       # stop checked on close
-            return sells + [(left, l if stress else cl)]
+            return sells + [mk(left, l if stress else cl, j)]
         while taken < len(tps) and h >= pe * (1 + tps[taken][0]):
             fr = min(left, tps[taken][1])
-            sells.append((fr, l if stress else pe * (1 + tps[taken][0])))
+            sells.append(mk(fr, l if stress else pe * (1 + tps[taken][0]), j))
             left -= fr
             taken += 1
         hwm = max(hwm, h)
-    return sells + [(left, last[2] if stress else last[3])]
+    return sells + [mk(left, last[2] if stress else last[3], lastj)]
+
 
 def stats(r):
     if not r:
@@ -230,6 +232,96 @@ def paper():
     L += ["", "MARKETS APPROVED FOR MAIN-CHANNEL ALERTS (>=30 TRAIN and >=30 TEST trades, positive in BOTH halves even with STRESS fills): " + (", ".join(ok) or "none yet")]
     return L, "reports/paper_report.txt"
 
+ETHUSD = {2024: 3300.0, 2025: 2800.0, 2026: 2800.0}     # rough yearly averages, used ONLY for liquidity bands and trade size (edit if you know better)
+WETH = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
+STABLE = {"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "0xdac17f958d2ee523a2206206994597c13d831ec7"}
+BANDS = ((50000, ">=50k"), (20000, "20-50k"), (10000, "10-20k"), (5000, "5-10k"), (3000, "3-5k"))
+BQ_EXITS = EXITS + [("hold1h", [], [], 3600), ("hold6h", [], [], 21600), ("trail30", [], [(0, .3)], 21600),
+                    ("half@+300 rest trail50", [(3, .5)], [(0, .5)], 21600), ("half@+50 rest trail30", [(.5, .5)], [(0, .3)], 21600)]
+
+
+def amm_out(x_in, r_in, r_out, fee=0.003):
+    x = x_in * (1 - fee)
+    return x * r_out / (r_in + x)
+
+
+def bq():
+    """Backtest from BigQuery history (data/bq/pools_*.txt.gz + paths_*.txt.gz): Ethereum Uniswap V2, EVERY fresh pool, no channel needed.
+    Signal = first minute (within 1 h of the first liquidity) that makes a new high above the previous max by g; entry after a delay;
+    price impact and fees come from the real reserves at entry and exit (constant product), gas 3$ per transaction."""
+    import bisect, glob, gzip
+    pools, paths = {}, defaultdict(list)
+    for f in glob.glob("data/bq/pools_*.txt.gz"):
+        for ln in gzip.open(f, "rt", encoding="utf-8"):
+            c = ln.rstrip("\n").split("|")
+            pools[c[0]] = (c[1], c[2], int(float(c[3])), int(float(c[4])))
+    for f in glob.glob("data/bq/paths_*.txt.gz"):
+        for ln in gzip.open(f, "rt", encoding="utf-8"):
+            c = ln.rstrip("\n").split("|")
+            paths[c[0]].append((int(float(c[1])), float(c[2]), float(c[3])))
+    res = defaultdict(list)
+    seen = used = 0
+    for pair, (t0, t1, created, first) in pools.items():
+        year = datetime.datetime.fromtimestamp(created, datetime.timezone.utc).year
+        if t0 == WETH or t1 == WETH:
+            qi, dec, usd = (0 if t0 == WETH else 1), 18, ETHUSD.get(year, 2800.0)
+        elif t0 in STABLE or t1 in STABLE:
+            qi, dec, usd = (0 if t0 in STABLE else 1), 6, 1.0
+        else:
+            continue
+        pts = sorted(paths.get(pair, []))
+        seen += 1
+        if len(pts) < 5:
+            continue
+        q = [(m, (a if qi == 0 else b), (b if qi == 0 else a)) for m, a, b in pts]
+        if q[0][1] <= 0 or q[0][2] <= 0:
+            continue
+        liq = 2 * q[0][1] / 10 ** dec * usd
+        band = next((nm for th, nm in BANDS if liq >= th), None)
+        if band is None:
+            continue
+        prices = [x[1] / x[2] for x in q if x[2] > 0]
+        if len(prices) != len(q):
+            continue
+        mins = [x[0] for x in q]
+        c = [(m, p_, p_, p_) for m, p_ in zip(mins, prices)]
+        used += 1
+        for g in (0.05, 0.20):
+            k, mx = None, prices[0]
+            for i in range(1, len(q)):
+                if mins[i] - mins[0] > 3600:
+                    break
+                if prices[i] > mx * (1 + g):
+                    k = i
+                    break
+                mx = max(mx, prices[i])
+            if k is None:
+                continue
+            for delay in (60, 300, 900):
+                e = bisect.bisect_right(mins, mins[k] + delay) - 1
+                if e < k or mins[e] < mins[k] + delay - 600 or e >= len(q) - 1:
+                    continue
+                for ex in BQ_EXITS:
+                    for stress in (False, True):
+                        sells = simulate(c, e, ex, False, track=True)
+                        qin = SIZE / usd * 10 ** dec * (1.01 if stress else 1.0)
+                        tok = amm_out(qin, q[e][1], q[e][2])
+                        out = sum(amm_out(tok * fr, q[j][2], q[j][1]) / 10 ** dec * usd for fr, px, j in sells) * (0.98 if stress else 1.0)
+                        ret = (out - GAS * (1 + len(sells)) - SIZE) / SIZE
+                        res[("STRESS" if stress else "normal", band, "signal +%d%% new high, entry +%ds" % (g * 100, delay), ex[0])].append((created, ret))
+    L = ["BIGQUERY BACKTEST (lab.py bq) - Ethereum Uniswap V2, all fresh pools with enough liquidity, no channel needed",
+         "pools in file=%d, with usable path=%d. Prices are the LAST Sync of each minute (no intra-minute high/low); window = first 6 h after the first liquidity." % (seen, used),
+         "Costs: fee 0.3%% each way, real reserves for price impact, gas %.0f$ per transaction, $%d per trade. STRESS = +1%% worse entry and -2%% on proceeds." % (GAS, SIZE),
+         "ETH price assumption per year (only for bands/size): %s" % ETHUSD,
+         "Ranked by TRAIN cap10xPnL (no trade counts more than +1000%); TEST = last 40% in time.",
+         "TRAPS: V2 only; honeypots/taxes are not removed here (run sell_sim for that); MEV not modelled except STRESS."]
+    for mode in ("normal", "STRESS"):
+        L += table({k[1:]: v for k, v in res.items() if k[0] == mode}, "=== %s: ALL BANDS, best 20 configs ===" % mode, 30)
+        for _, band in BANDS:
+            L += table({k[2:]: v for k, v in res.items() if k[0] == mode and k[1] == band}, "--- %s, band %s: best entry+exit ---" % (mode, band), 30)[:9]
+    return L, "reports/backtest_bq.txt"
+
+
 def coverage():
     """Pools per network per day by liquidity tier, from what our collector recorded (real money side when known)."""
     import datetime
@@ -270,7 +362,7 @@ if __name__ == "__main__":
     if "--selftest" in sys.argv:
         selftest()
     else:
-        L, out = exits() if "exits" in sys.argv else coverage() if "coverage" in sys.argv else paper()
+        L, out = exits() if "exits" in sys.argv else coverage() if "coverage" in sys.argv else bq() if "bq" in sys.argv else paper()
         os.makedirs("reports", exist_ok=True)
         open(out, "w", encoding="utf-8").write("\n".join(L) + "\n")
         print("\n".join(L[:60]))
