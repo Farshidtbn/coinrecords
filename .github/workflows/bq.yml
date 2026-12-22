@@ -3,16 +3,26 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "catalog (lists datasets, free), pools or paths"
-        default: "catalog"
+        description: "Which job (pick from the list)"
+        type: choice
+        options: [catalog, pools, paths]
+        default: catalog
       year:
-        description: "year"
+        description: "Year (catalog: leave 2024, it is ignored)"
+        type: choice
+        options: ["2024", "2025", "2026"]
         default: "2024"
       cap_gb:
-        description: "hard cap in GB read by the job (pools ~400, paths ~250, catalog 0)"
+        description: "HARD cap in GB the job may read (catalog: 0, pools: 400, paths: 250)"
         default: "0"
+      confirm:
+        description: "no = only show the size estimate (costs nothing), yes = really run"
+        type: choice
+        options: ["no", "yes"]
+        default: "no"
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: bq
   cancel-in-progress: false
@@ -27,7 +37,7 @@ jobs:
           GCP_SA_JSON: ${{ secrets.GCP_SA_JSON }}
         run: |
           pip install google-cloud-bigquery
-          python3 bq_pull.py "${{ inputs.job }}" "${{ inputs.year }}" "${{ inputs.cap_gb }}"
+          python3 bq_pull.py "${{ inputs.job }}" "${{ inputs.year }}" "${{ inputs.cap_gb }}" "${{ inputs.confirm }}"
       - name: Save
         if: always()
         run: |
@@ -37,3 +47,8 @@ jobs:
           git commit -m "bq ${{ inputs.job }} ${{ inputs.year }}" || echo "nothing to commit"
           git pull --rebase -X theirs || true
           git push || echo "nothing to push"
+      - name: Start the backtest report automatically after paths
+        if: inputs.job == 'paths' && inputs.confirm == 'yes'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run daily.yml
