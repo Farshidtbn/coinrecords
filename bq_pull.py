@@ -7,6 +7,7 @@ Needs: Secret GCP_SA_JSON (service account key; roles BigQuery Job User + BigQue
   python3 bq_pull.py paths  2024 200   -> table bt.paths_2024 + data/bq/paths_2024.txt.gz
                                           pair|minute|reserve0|reserve1|syncs   (last Sync of every minute, first 6 h after the first liquidity)
   python3 bq_pull.py sql pools 2024    -> only prints the SQL
+A 4th argument "no" (confirm) prints only the size estimate and runs nothing.
 The last argument is a HARD cap in GB of data READ (billed) by that job: BigQuery refuses a job that would read more, before running it.
 (The free Sandbox allows 1 TiB of reading per month and 10 GB of STORAGE: that is why no big intermediate table is created.)
 UNTESTED against the real BigQuery (written without access): the first run may need a SQL fix, errors are printed."""
@@ -83,7 +84,12 @@ def main():
     if a and a[0] == "sql":
         print(sql(a[1], int(a[2])))
         return
-    job, year, cap = a[0], int(a[1]), float(a[2])
+    word = (a[0].strip().lower().replace(",", " ").split() or [""])[0]       # tolerant: only the first word counts
+    job = word if word in ("catalog", "pools", "paths") else None
+    if job is None:
+        raise SystemExit("job must be exactly one of: catalog, pools, paths  (got: %r)" % a[0])
+    year, cap = int("".join(ch for ch in a[1] if ch.isdigit()) or 0), float(a[2] or 0)
+    mode = (a[3] if len(a) > 3 else "yes").strip().lower()
     from google.cloud import bigquery
     info = json.loads(os.environ["GCP_SA_JSON"])
     proj = info["project_id"]
@@ -95,6 +101,9 @@ def main():
     q = sql(job, year, proj)
     est = client.query(q, job_config=bigquery.QueryJobConfig(dry_run=True, use_legacy_sql=False)).total_bytes_processed
     print("dry run: this job reads %.1f GB (cap %.0f GB)" % (est / 1e9, cap))
+    if mode != "yes":
+        print("ESTIMATE ONLY (confirm=no): nothing was run and nothing was billed. To run it set confirm=yes.")
+        return
     if est > cap * 1e9:
         raise SystemExit("refused: over the cap")
     client.query(q, job_config=bigquery.QueryJobConfig(maximum_bytes_billed=int(cap * 1e9), use_legacy_sql=False)).result()
