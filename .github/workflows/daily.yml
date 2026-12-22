@@ -18,6 +18,8 @@ jobs:
         run: python3 lab.py paper
       - name: Coverage - pools per network per day by liquidity tier
         run: python3 lab.py coverage
+      - name: BigQuery backtest (runs when data/bq exists)
+        run: if [ -d data/bq ]; then python3 lab.py bq; fi
       - name: Exits backtest (manual run only)
         if: github.event_name == 'workflow_dispatch'
         run: python3 lab.py exits
