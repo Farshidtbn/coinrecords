@@ -1,4 +1,4 @@
-1797873059
+1797959758
 eth
 bsc
 polygon_pos
@@ -222,3 +222,4 @@ elysium
 theta
 algorand
 do-chain
+kaspa
