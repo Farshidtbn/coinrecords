@@ -1,5 +1,5 @@
 PAPER TRADING PER MARKET (lab.py v1) - $100 per trade, entry = first trade after OUR discovery
-usable pools=52 (candles exist for 928). Pool price only: V4/launchpad depth is NOT modelled.
+usable pools=52 (candles exist for 973). Pool price only: V4/launchpad depth is NOT modelled.
 A market needs >=30 TRAIN and TEST trades before its numbers mean anything.
 SOURCE: our own live collector (data/gt), not the old channel.
 TRAPS TO REMEMBER: (1) 'liquidity' can be fake on launchpads/V4; (2) honeypot: buying works, selling does not; (3) huge FDV vs liquidity; (4) creator can pull liquidity/raise tax; (5) bots sandwich buys, real fill is worse than any chart; (6) one bull-market sample is not proof.
