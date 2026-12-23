@@ -98,6 +98,14 @@ def main():
         catalog(client)
         return
     client.create_dataset("%s.bt" % proj, exists_ok=True)
+    if cap <= 0:                                           # cap left at 0 by mistake: use a safe default instead of refusing
+        cap = 450.0 if job == "pools" else 300.0
+        print("cap_gb was 0: using the default cap of %.0f GB" % cap)
+    if job == "paths":
+        try:
+            client.get_table("%s.bt.pools_%d" % (proj, year))
+        except Exception:
+            raise SystemExit("paths needs the table bt.pools_%d: run job=pools for %d with confirm=yes FIRST" % (year, year))
     q = sql(job, year, proj)
     est = client.query(q, job_config=bigquery.QueryJobConfig(dry_run=True, use_legacy_sql=False)).total_bytes_processed
     print("dry run: this job reads %.1f GB (cap %.0f GB)" % (est / 1e9, cap))
