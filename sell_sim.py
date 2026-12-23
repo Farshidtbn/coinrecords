@@ -172,6 +172,69 @@ def text_chain(net, token, dex=""):
 
 
 SOL_MINT = "So11111111111111111111111111111111111111112"
+JUP_SWAP = "https://lite-api.jup.ag/swap/v1/swap"                  # availability not verified
+RUGCHECK = "https://api.rugcheck.xyz/v1/tokens/%s/report/summary"   # availability not verified
+
+
+def _http(url, body=None, timeout=25):
+    req = urllib.request.Request(url, json.dumps(body).encode() if body is not None else None,
+                                 {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
+    return json.loads(urllib.request.urlopen(req, timeout=timeout).read().decode())
+
+
+def sol_rpc():
+    key = os.environ.get("HELIUS_KEY", "").strip()
+    return ("https://mainnet.helius-rpc.com/?api-key=%s" % key) if key else ""
+
+
+def _rpc(url, method, params):
+    j = _http(url, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
+    if "error" in j:
+        raise RuntimeError(str(j["error"])[:100])
+    return j["result"]
+
+
+def solana_sell_sim(mint, price_usd, decimals):
+    """Simulates SELLING about $100 of the token from the wallet of a REAL holder, unsigned (sigVerify=false), on Solana:
+    top holders -> owner wallet -> Jupiter quote + swap transaction for that wallet -> simulateTransaction.
+    Needs the free Helius key (secret HELIUS_KEY). Untested against the live network (written without access)."""
+    url = sol_rpc()
+    if not url or not price_usd or price_usd <= 0:
+        return ""
+    last = "no usable holder wallet"
+    try:
+        holders = _rpc(url, "getTokenLargestAccounts", [mint])["value"]
+        for h in holders[1:7]:                                   # the largest account is usually the pool / bonding curve
+            info = ((_rpc(url, "getAccountInfo", [h["address"], {"encoding": "jsonParsed"}]) or {}).get("value") or {}).get("data", {}).get("parsed", {}).get("info") or {}
+            if info.get("state") == "frozen":
+                return "solana sell simulation: HOLDER ACCOUNT IS FROZEN - cannot sell (DO NOT BUY)"
+            bal = int((info.get("tokenAmount") or {}).get("amount") or 0)
+            amt = min(bal, int(100.0 / price_usd * 10 ** decimals))
+            if amt <= 0 or not info.get("owner"):
+                continue
+            quote = _http("%s?inputMint=%s&outputMint=%s&amount=%d&slippageBps=1000" % (JUPITER, mint, SOL_MINT, amt))
+            swap = _http(JUP_SWAP, {"quoteResponse": quote, "userPublicKey": info["owner"], "wrapAndUnwrapSol": True})
+            sim = _rpc(url, "simulateTransaction", [swap["swapTransaction"], {"encoding": "base64", "sigVerify": False,
+                                                                              "replaceRecentBlockhash": True, "commitment": "processed"}])["value"]
+            err = sim.get("err")
+            if err is None:
+                return "solana sell simulation OK: selling about $%.0f from a real holder's wallet worked in simulation" % (amt / 10 ** decimals * price_usd)
+            if '"Custom": 17' in json.dumps(err):
+                return "solana sell simulation: ACCOUNT FROZEN (token program error 17) - cannot sell (DO NOT BUY)"
+            last = "simulation error %s" % json.dumps(err)[:80]
+    except Exception as e:
+        last = "unavailable (%s)" % type(e).__name__
+    return "solana sell simulation: inconclusive (%s)" % last
+
+
+def rugcheck_line(mint):
+    try:
+        j = _http(RUGCHECK % mint, timeout=15)
+        risks = j.get("risks") or []
+        bad = [r.get("name") for r in risks if str(r.get("level", "")).lower() in ("danger", "high")]
+        return "rugcheck: %d risks%s" % (len(risks), (" (DANGER: %s)" % ", ".join(str(b) for b in bad[:4])) if bad else "")
+    except Exception:
+        return ""
 JUPITER = "https://lite-api.jup.ag/swap/v1/quote"          # keyless quote endpoint (availability not verified)
 
 
@@ -208,6 +271,12 @@ def solana_text(mint, price_usd=None):
             out += "\njupiter sell route for about $100: NO ROUTE (HTTP %d)" % e.code if e.code in (400, 404) else "\njupiter sell route: unavailable (HTTP %d)" % e.code
         except Exception as e:
             out += "\njupiter sell route: unavailable (%s)" % type(e).__name__
+        sim = solana_sell_sim(mint, price_usd, int(info["decimals"]))
+        if sim:
+            out += "\n" + sim
+    rc = rugcheck_line(mint)
+    if rc:
+        out += "\n" + rc
     return out
 
 
@@ -247,175 +316,6 @@ def check():
     print("\n".join(L))
 
 
-def v4_key(pool_id, created_ts):
-    """PoolKey (currency0, currency1, fee, tickSpacing, hooks) from the Initialize event of the pool (needs ETHERSCAN_API_KEY)."""
-    import etherscan_check as ec
-    import v4_collect as v4
-    blk = int(ec.call(dict(module="block", action="getblocknobytime", timestamp=int(created_ts) - 120, closest="before"))["result"])
-    il = v4.logs(v4.T_INIT, pool_id, blk, blk + 200, pages=1)
-    if not il:
-        return None
-    t, wd = il[0]["topics"], ec.words(il[0]["data"])
-    return ("0x" + t[2][-40:], "0x" + t[3][-40:], int(wd[0], 16), ec.s256(wd[1]), "0x" + wd[2][-40:])
-
-
-def roundtrip_v4(url, key, block="latest", eth=0.05, pm=PM4):
-    """Uniswap V4 round trip (native ETH quote only). Returns (status, loss%). status 4 = reverted (inconclusive)."""
-    if key[0].lower() != ZERO:
-        return 5, None                                          # quote is not native ETH: not supported yet
-    data = "0x" + SEL4 + _w(pm) + _w(key[0]) + _w(key[1]) + _w(key[2]) + _w(key[3] % (1 << 256)) + _w(key[4])
-    blk = block if isinstance(block, str) else hex(int(block))
-    body = {"jsonrpc": "2.0", "id": 1, "method": "eth_call", "params": [
-        {"from": USER, "to": HELPER4, "data": data, "value": hex(int(eth * 10 ** 18)), "gas": hex(20000000)}, blk,
-        {HELPER4: {"code": CODE4}, USER: {"balance": hex(10 ** 20)}}]}
-    req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
-    j = json.loads(urllib.request.urlopen(req, timeout=40).read().decode())
-    if "error" in j:
-        if "revert" in str(j["error"]).lower():
-            return 4, None
-        raise RuntimeError(str(j["error"])[:120])
-    h = j["result"][2:]
-    st, ein, got, back = [int(h[64 * i:64 * i + 64], 16) for i in range(4)]
-    return st, (100.0 * (1 - back / ein) if st == 0 and ein else None)
-
-
-def text_v4(url, pool_id, created_ts):
-    try:
-        key = v4_key(pool_id, created_ts)
-        if key is None:
-            return "own sell simulation (V4): unavailable (pool key not found)"
-        st, loss = roundtrip_v4(url, key)
-    except Exception as e:
-        return "own sell simulation (V4): unavailable (%s)" % type(e).__name__
-    hook = " [pool has a hook]" if key[4].lower() != ZERO else ""
-    return {0: "own sell simulation (V4): round trip loss %.1f%% (fees+tax+impact)%s" % (loss or 0, hook),
-            1: "own sell simulation (V4): buy failed (inconclusive)",
-            2: "own sell simulation (V4): SELL REVERTED - HONEYPOT, DO NOT BUY%s" % hook,
-            3: "own sell simulation (V4): no tokens received",
-            4: "own sell simulation (V4): reverted (inconclusive: hook or unsupported pool)%s" % hook,
-            5: "own sell simulation (V4): unsupported quote currency (not native ETH)"}.get(st, "own sell simulation (V4): ?")
-
-
-def pastv4(limit=30):
-    """V4 pools found by our collector (age > 5 h): sell test at entry (+5 min) and exit (+4 h)."""
-    url = rpc_url()
-    try:
-        roundtrip(url, "0x6982508145454Ce325dDbE47a25d4ec3d2311933", "latest")
-    except Exception as e:
-        print("RPC not usable, skipping:", str(e)[:120])
-        return
-    os.makedirs("data/safety", exist_ok=True)
-    have = set()
-    if os.path.exists(OUT4):
-        have = {ln.split("|")[0] for ln in open(OUT4, encoding="utf-8") if ln.strip() and "|error_" not in ln}
-    todo = []
-    for ln in open("data/gt/pools.txt", encoding="utf-8"):
-        c = ln.rstrip("\n").split("|")
-        if c[0] == "P" and c[1] == "eth" and "v4" in c[9].lower() and c[2] not in have and len(c) > 6:
-            cts = int(c[4] or 0)
-            if cts and time.time() - cts > 5 * 3600 and float(c[6]) >= 5000:
-                todo.append((c[2], cts))
-    import etherscan_check as ec
-    with open(OUT4, "a", encoding="utf-8") as fh:
-        for pid, cts in todo[:limit]:
-            try:
-                key = v4_key(pid, cts)
-                if key is None:
-                    fh.write("%s|nokey\n" % pid); continue
-                row = [pid, "hook" if key[4].lower() != ZERO else "nohook"]
-                for ts in (cts + 300, cts + 300 + 14400):
-                    b = int(ec.call(dict(module="block", action="getblocknobytime", timestamp=ts, closest="before"))["result"])
-                    st, loss = roundtrip_v4(url, key, b)
-                    row += [str(st), "" if loss is None else "%.1f" % loss]
-            except Exception as e:
-                row = [pid, "error_" + type(e).__name__]
-            fh.write("|".join(row) + "\n")
-            fh.flush()
-            time.sleep(0.3)
-
-
-CHAINS = {   # V2-style routers (same ABI as Uniswap V2). Keyless public RPCs by default; override with ETH/BSC/BASE env vars.
-    "eth": {"router": ROUTER2, "rpc": None, "env": "ALCHEMY_RPC"},
-    "bsc": {"router": "0x10ED43C718714eb63d5aA57B78B54704E256024E", "rpc": "https://bsc.drpc.org", "env": "BSC_RPC"},      # PancakeSwap V2
-    "base": {"router": "0x4752ba5DBc23f44D87826276BF6Fd6b1C372aD24", "rpc": "https://base.drpc.org", "env": "BASE_RPC"},   # Uniswap V2 on Base
-}
-SOLANA_RPC = "https://api.mainnet-beta.solana.com"
-
-
-def chain_url(net):
-    c = CHAINS[net]
-    return os.environ.get(c["env"], "").strip() or c["rpc"] or rpc_url()
-
-
-def text_chain(net, token, dex=""):
-    """V2-style pools only (pancakeswap_v2, uniswap_v2 ...). Other pool types return an empty string (no claim)."""
-    if net not in CHAINS or "v2" not in dex.lower():
-        return ""
-    try:
-        st, loss = roundtrip(chain_url(net), token, "latest", router=CHAINS[net]["router"])
-    except Exception as e:
-        return "own sell simulation (%s): unavailable (%s)" % (net, type(e).__name__)
-    return {0: "own sell simulation (%s V2): round trip loss %.1f%% (fees+tax+impact)" % (net, loss or 0),
-            1: "own sell simulation (%s): no V2 route (inconclusive)" % net,
-            2: "own sell simulation (%s V2): SELL REVERTED - HONEYPOT, DO NOT BUY" % net,
-            3: "own sell simulation (%s): no tokens received" % net}.get(st, "own sell simulation: ?")
-
-
-def solana_text(mint):
-    """Solana is not EVM: no buy/sell simulation here. Reads the mint account: freeze/mint authority and Token-2022 fee extension."""
-    body = {"jsonrpc": "2.0", "id": 1, "method": "getAccountInfo", "params": [mint, {"encoding": "jsonParsed"}]}
-    try:
-        req = urllib.request.Request(os.environ.get("SOLANA_RPC", "").strip() or SOLANA_RPC, json.dumps(body).encode(),
-                                     {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
-        j = json.loads(urllib.request.urlopen(req, timeout=25).read().decode())
-        info = ((((j.get("result") or {}).get("value") or {}).get("data") or {}).get("parsed") or {}).get("info")
-        if not info:
-            return "solana mint check: unavailable (no mint data)"
-    except Exception as e:
-        return "solana mint check: unavailable (%s)" % type(e).__name__
-    mint_a, freeze_a = info.get("mintAuthority"), info.get("freezeAuthority")
-    ext = [x.get("extension") for x in (info.get("extensions") or [])]
-    out = "solana mint check: mint authority: %s, freeze authority: %s" % ("SET" if mint_a else "none", "SET" if freeze_a else "none")
-    if freeze_a:
-        out += "\nFREEZE AUTHORITY SET - the owner can freeze holders (cannot sell)"
-    if "transferFeeConfig" in ext:
-        out += "\nToken-2022 transfer fee extension present (tax on every transfer)"
-    return out
-
-
-def text(url, token):
-    try:
-        st, loss = roundtrip(url, token)
-    except Exception as e:
-        return "own sell simulation: unavailable (%s)" % type(e).__name__
-    return {0: "own sell simulation: round trip loss %.1f%% (fees+tax+impact)" % (loss or 0),
-            1: "own sell simulation: no Uniswap V2 route (inconclusive)",
-            2: "own sell simulation: SELL REVERTED - HONEYPOT, DO NOT BUY",
-            3: "own sell simulation: no tokens received"}.get(st, "own sell simulation: ?")
-
-
-def check():
-    """Tests the endpoint: (1) eth_call with a state override on the latest block, (2) the same on an OLD block (archive).
-    Writes reports/rpc_check.txt (host only, never the key)."""
-    url = rpc_url()
-    pepe = "0x6982508145454Ce325dDbE47a25d4ec3d2311933"
-    L = ["RPC CHECK %s UTC - endpoint host: %s%s" % (time.strftime("%Y-%m-%d %H:%M", time.gmtime()), host(url),
-                                                  "  (default keyless endpoint)" if not os.environ.get("ALCHEMY_RPC", "").strip() else "")]
-    ok = {}
-    for name, blk in (("latest block", "latest"), ("old block 18000000 (archive)", 18000000)):
-        try:
-            st, loss = roundtrip(url, pepe, blk)
-            ok[name] = True
-            L.append("%s: OK, status=%s, loss=%s" % (name, st, "-" if loss is None else "%.1f%%" % loss))
-        except Exception as e:
-            ok[name] = False
-            L.append("%s: FAILED - %s" % (name, str(e)[:160]))
-    a, b = ok["latest block"], ok["old block 18000000 (archive)"]
-    L.append("RESULT: " + ("USABLE (state override + archive work)" if a and b else
-                           "NO ARCHIVE (only the latest block works)" if a else "NOT USABLE (state override not supported or endpoint refused)"))
-    os.makedirs("reports", exist_ok=True)
-    open("reports/rpc_check.txt", "w", encoding="utf-8").write("\n".join(L) + "\n")
-    print("\n".join(L))
 
 
 def past():
