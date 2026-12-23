@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-gt_collect.py  v2.8  (stdlib only; free GeckoTerminal public API, no key)
+gt_collect.py  v2.9  (stdlib only; free GeckoTerminal public API, no key)
 
 Forward data collector for MANY networks (Ethereum, Base, Arbitrum, BSC, Polygon, Optimism, Avalanche, Solana ...).
 Each run:
@@ -256,6 +256,8 @@ def verdict(safety, real_liq, p):
     m = re.search(r"sell_tax=([0-9.]+)%", safety)
     m2 = re.search(r"round trip loss ([0-9.]+)%", safety)
     tax, rt = (float(m.group(1)) if m else None), (float(m2.group(1)) if m2 else None)
+    if "ACCOUNT FROZEN" in safety or "HOLDER ACCOUNT IS FROZEN" in safety:
+        return "DO NOT BUY - a holder account is frozen (cannot sell)"
     if "no tokens received" in safety:
         return "DO NOT BUY - the test buy returned no tokens (pool empty, drained or blocked)"
     if any(x in safety for x in ("honeypot=YES", "SELL REVERTED", "cannot_sell_all=YES", "blacklist=YES", "FREEZE AUTHORITY SET")) or \
@@ -270,6 +272,10 @@ def verdict(safety, real_liq, p):
         return "DO NOT BUY - selling about $100 on Jupiter would move the price %s%%" % m3.group(1)
     if "NO ROUTE" in safety:
         return "UNVERIFIED - no sell route found on Jupiter (maybe not indexed yet). Do not buy blind."
+    if "solana sell simulation OK" in safety:
+        return "sell test passed (Solana holder-wallet simulation) - NOT proof against rug or bots"
+    if "DANGER:" in safety:
+        return "DO NOT BUY - rugcheck reports DANGER risks"
     if "mint authority: none, freeze authority: none" in safety:
         return "PARTIAL - no mint/freeze authority (Solana), but selling was NOT simulated. Do not buy blind."
     seen = p["h1"][3] if p.get("h1") else 0
@@ -364,7 +370,7 @@ def alert_text(p, net, safety, real_liq=None, step=1):
     t = tier(real_liq if real_liq is not None else p["liq"])
     age = max(0, int((time.time() - p["created_ts"]) / 60)) if p["created_ts"] else -1
     tok = p["base"].partition("_")[2]
-    sim = [x for x in safety.split("\n") if "simulation" in x or x.startswith("TOKEN") or "jupiter" in x]
+    sim = [x for x in safety.split("\n") if "simulation" in x or x.startswith("TOKEN") or "jupiter" in x or "rugcheck" in x or "solana" in x]
     R = (real_liq if real_liq is not None else (None if is_launch(p) else p["liq"]))
     size = ("size guide (price impact of ONE trade): up to $%.0f = ~1%%, $%.0f = ~2%%, $%.0f = ~4%% (real money side; selling back costs the same again)" % (
         R / 2 * 0.00499, R / 2 * 0.00995, R / 2 * 0.0198)) if R else "size guide: unknown (real money side unknown)"
@@ -414,12 +420,41 @@ def save_alerts(rows):
             fh.write("|".join(c) + "\n")
 
 
-def record_alert(net, p, chat, msg_id):
+def record_alert(net, p, chat, msg_id, real=None):
     if msg_id:
         rows = load_alerts()
         rows.append(["A", net, p["addr"], str(int(time.time())), str(p["price"] or 0), "%.0f" % p["liq"], chat,
-                     str(msg_id), "1", p["base"].partition("_")[2], dex_ver(p["dex"]), "%.0f" % p["fdv"]])
+                     str(msg_id), "1", p["base"].partition("_")[2], dex_ver(p["dex"]), "%.0f" % p["fdv"],
+                     "%.0f" % real if real is not None else "-1", "0"])
         save_alerts(rows)
+
+
+def watch_alerts(chat, max_n=40):
+    """Every run (5 min): alerts younger than 1 h get a cheap DexScreener check of the REAL money in the pool.
+    If it fell below half, a reply is posted at once (rug warning) - once per alert."""
+    rows, n = load_alerts(), 0
+    for c in rows:
+        if len(c) < 14 or c[6] != chat or c[13] != "0" or f(c[12]) <= 0:
+            continue
+        age = time.time() - int(c[3])
+        if age < 240 or age > 3600 or n >= max_n:
+            continue
+        dq = dex_quote_liq(c[1], c[2])
+        n += 1
+        time.sleep(0.25)
+        if not dq:
+            continue
+        now_real, was = dq[0] * 2, f(c[12])
+        if now_real < 0.5 * was:
+            txt = "#%s #%s #t_%s WATCH %d min after the alert: REAL money in the pool fell from $%.0f to $%.0f (%+.0f%%) - possible RUG, consider exiting now" % (
+                c[1].upper(), c[10] if len(c) > 10 else "", (c[9][2:8] if len(c) > 9 else "x"), age // 60, was, now_real, 100 * (now_real / was - 1))
+            c[13] = "1"
+            if not tg_send(chat, txt, reply_to=int(c[7])):
+                outbox_add("watch", chat, txt, {}, reply_to=int(c[7]))
+            elif LAST["id"]:
+                c[7] = str(LAST["id"])
+    save_alerts(rows)
+    return n
 
 
 OUTBOX = os.path.join(OUT, "outbox.txt")
@@ -437,7 +472,7 @@ def after_send(r):
     m = r["m"]
     if r["k"] == "alert" and LAST["id"]:
         record_alert(m["net"], {"addr": m["addr"], "price": m["price"], "liq": m["liq"], "fdv": m["fdv"],
-                                "base": "x_" + m["tok"], "dex": m["dex"]}, r["c"], LAST["id"])
+                                "base": "x_" + m["tok"], "dex": m["dex"]}, r["c"], LAST["id"], m.get("real"))
     elif r["k"] == "followup" and LAST["id"]:
         rows = load_alerts()
         for c in rows:
@@ -748,12 +783,12 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
                                 cap = MAIN_CAP if want_main else FEED_CAP
                                 txt = alert_text(p, net, goplus(net, tok) + "\n" + honeypot_is(net, tok) + "\n" + own_sim(net, tok, p)
                                                  + "\n" + token_age(net, tok, p["created_ts"]), real)
-                                meta = {"net": net, "addr": p["addr"], "price": p["price"] or 0, "liq": p["liq"], "fdv": p["fdv"], "tok": tok, "dex": p["dex"]}
+                                meta = {"net": net, "addr": p["addr"], "price": p["price"] or 0, "liq": p["liq"], "fdv": p["fdv"], "tok": tok, "dex": p["dex"], "real": real}
                                 if now_n < cap and tg_send(dest, label + txt):
                                     sent += 1
                                     if want_main:
                                         main_n += 1
-                                        record_alert(net, p, chat, LAST["id"])
+                                        record_alert(net, p, chat, LAST["id"], real)
                                     else:
                                         feed_n += 1
                                 else:                                   # cap reached or send failed: queued, retried next run (nothing is lost)
@@ -769,6 +804,7 @@ def stage_a(nets, pages, seen, out, alerts=False, alert_nets=None):
             cursor[net] = max(cursor_new, last)
     if alerts and chat:
         followups(chat)
+        watch_alerts(chat)
         digest(chat)
     save_cursor(cursor)
     if RATES:
@@ -942,7 +978,7 @@ def main():
             b, due = stage_b(max_calls, done, pending2, out)
             out.flush()
             c_n = stage_c(max_calls, out)
-    text = "GT COLLECT v2.8 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d telegram_errors=%s" % (
+    text = "GT COLLECT v2.9 new_pools_recorded=%d candles_done=%d due_total=%d calls=%d telegram_errors=%s" % (
         a, b, due, CALLS[0], sorted(set(TG_ERRORS))[:3])
     print(text)
     if "--stage-a-only" in sys.argv:
