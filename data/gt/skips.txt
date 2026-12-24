@@ -43,3 +43,8 @@ K|1798152092|launchpad pool, real money unknown|solana|6861|expbxktgsyeiyfessz5s
 K|1798152641|launchpad pool, real money unknown|solana|5128|4jmjgg57vfs2hbz1nysjfz2q9u9ymdla7nwgsfw7nngj
 K|1798152641|launchpad pool, real money unknown|solana|8476|cxgcnuwaqcmtm7x3cqtfgjwxfkngwvzuo6wg5ssuvvvu
 K|1798153207|launchpad pool, real money unknown|solana|5881|hflptpirz48ydmabmohbhrd2kp4wqo7ueiknyrwkybjw
+K|1798153505|launchpad pool, real money unknown|base|98432|0x1ab9ae752de45a895f12ca3596215d396111fcd7a7468c0be51702631b3f84bb
+K|1798153505|launchpad pool, real money unknown|solana|7112|b6qd5py9nx5fa3zb2edxw5b9acl5gs4rhrbnzubqm2ao
+K|1798153505|launchpad pool, real money unknown|solana|6097|8npgv9vevu1cr33ytp1t5qstcohlbsolfe82ajgpqig2
+K|1798153505|launchpad pool, real money unknown|solana|5038|9qnnfjjtmcb6qk6mckam7vfbxpyf5iuhzlnqgjfgmvy3
+K|1798153505|launchpad pool, real money unknown|solana|6002|9tfupnmvnp8u9kagudhmdpxy74tk1s7cbravyscwxfe2
