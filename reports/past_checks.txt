@@ -9,7 +9,7 @@ Reality is between the two. For a $100 entry assume the STRICT share of fills is
 skipped/errors: 0
 
 === SANDWICH BOTS, LIVE (our own discovered Ethereum V2/V3/V4 pools, first hour) ===
-pools=348; pools with a sandwich: loose=17 strict=14; buys=23988; buys inside a sandwich: strict=0.9% loose=1.1%
+pools=352; pools with a sandwich: loose=17 strict=14; buys=24182; buys inside a sandwich: strict=0.9% loose=1.1%
 
 === OWN SELL SIMULATION (V2 tokens, eth_call at the block of entry +5 min and of exit +4 h) ===
 tokens=298 | sell REVERTED at entry=15 (still blocked at exit=1 = real honeypot; sellable again at exit=14 = launch restriction or same-block rule, NOT a permanent trap)
@@ -18,7 +18,7 @@ NOTE: the test buys and sells inside ONE call, so tokens that forbid selling in 
 meaning: an entry the bot cannot sell back is a total loss that a price-only backtest hides.
 
 === OWN SELL SIMULATION - UNISWAP V4 (pools found by our collector, native-ETH quote; test at entry +5 min and exit +4 h) ===
-pools=380 (with a hook=118) | sell REVERTED at entry=2 (still at exit=0) | loss>=30% at entry=3 | reverted/inconclusive (status 4)=0 | unsupported quote=111
+pools=410 (with a hook=120) | sell REVERTED at entry=2 (still at exit=0) | loss>=30% at entry=3 | reverted/inconclusive (status 4)=0 | unsupported quote=137
 
 === HONEYPOT SIMULATION TODAY (honeypot.is) - a zero here does NOT mean safe: dead pools cannot be simulated ===
 simulation actually succeeded for 0 of 298 answers (rows from the older version have no such field)

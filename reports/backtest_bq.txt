@@ -1,5 +1,5 @@
 BIGQUERY BACKTEST (lab.py bq) - Ethereum Uniswap V2, all fresh pools with enough liquidity, no channel needed
-pools in file=0, with usable path=0. Prices are the LAST Sync of each minute (no intra-minute high/low); window = first 6 h after the first liquidity.
+pools in file=32442, with usable path=0. Close = LAST Sync of each minute; high/low = intra-minute extremes when the file has them; window = first 12 h after the first liquidity.
 Costs: fee 0.3% each way, real reserves for price impact, gas 3$ per transaction, $100 per trade. STRESS = +1% worse entry and -2% on proceeds.
 ETH price assumption per year (only for bands/size): {2024: 3300.0, 2025: 2800.0, 2026: 2800.0}
 Ranked by TRAIN cap10xPnL (no trade counts more than +1000%); TEST = last 40% in time.
