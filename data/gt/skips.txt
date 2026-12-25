@@ -49,3 +49,5 @@ K|1798171804|launchpad pool, real money unknown|robinhood|21803|0x8f166ccafb9bae
 K|1798171804|launchpad pool, real money unknown|robinhood|18217|0xe15f073a7818f01daae7120dc481746d1658cfbdd9dc028d34bd53674e222b5e
 K|1798171804|launchpad pool, real money unknown|robinhood|103923|0xbdc37d04894037d6e24ba85cb4b893d70650b98c344ddd787011f15c47a0da6e
 K|1798171804|launchpad pool, real money unknown|robinhood|41184576|0x1d4a0e993692b392be9441955f4bfd128662fc5654382b55b5a8f749f7baa0e8
+K|1798172106|launchpad pool, real money unknown|solana|20568|56jb2ad1paj4jnr9nrulmcadwcojn3tgsx2d8fqkzkn5
+K|1798172106|launchpad pool, real money unknown|solana|90707|3bo9uelx4ej9fxsstpvaxa1qo6we6ad8qgsfcdrcxdah
