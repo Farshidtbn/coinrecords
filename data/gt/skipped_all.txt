@@ -122,3 +122,9 @@ K|1798189791|launchpad pool, real money unknown|solana|24145|anw8tmlclenv8xhvgmf
 K|1798190090|launchpad pool, real money unknown|solana|13300|hu1hk5qooeswcoqzed3cwwvpzqztsqbp3vyjaaxbwwwh
 K|1798190090|launchpad pool, real money unknown|solana|5051|7y5uemqpjltpvs1jdcx1gplkxsqongw1lngq8ubgujaj
 K|1798190090|launchpad pool, real money unknown|solana|23130|ahfnjlnn2y4qjamg6bo6xorursytsacopcvzspzs2stn
+K|1798190400|launchpad pool, real money unknown|base|23979|0xc721a4d996f772af0b7348822e34afb5af7faf72b445362743b9b87f9014a473
+K|1798190400|launchpad pool, real money unknown|base|46992|0x17a39d3023e35ce7c66c67a706234c914c882a3939cb8768fac0a22913f455ce
+K|1798190400|launchpad pool, real money unknown|base|40186|0x9caecd60e22c793159b5715d497ff17ddcc07f981da5cc73ef87eed1adb594d6
+K|1798190400|launchpad pool, real money unknown|solana|6512|5wm81sqpacgaprxqbgnhjbj8v6btfvbza8wtht54limj
+K|1798190400|launchpad pool, real money unknown|solana|7555|eciwhyarwr6hz5y9jmsu9wudfhystj8gupplzxakmdtf
+K|1798190400|launchpad pool, real money unknown|solana|5403|eesvfhr8n36nf21tfocevfhogyaepu5tdpp2sajuvwhz
