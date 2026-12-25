@@ -258,7 +258,7 @@ def bq():
     for f in glob.glob("data/bq/paths_*.txt.gz"):
         for ln in gzip.open(f, "rt", encoding="utf-8"):
             c = ln.rstrip("\n").split("|")
-            paths[c[0]].append((int(float(c[1])), float(c[2]), float(c[3])))
+            paths[c[0]].append((int(float(c[1])), float(c[2]), float(c[3]), c[5] if len(c) > 6 else "", c[6] if len(c) > 6 else ""))
     res = defaultdict(list)
     seen = used = 0
     for pair, (t0, t1, created, first) in pools.items():
@@ -273,7 +273,7 @@ def bq():
         seen += 1
         if len(pts) < 5:
             continue
-        q = [(m, (a if qi == 0 else b), (b if qi == 0 else a)) for m, a, b in pts]
+        q = [(m, (a if qi == 0 else b), (b if qi == 0 else a)) for m, a, b, _, _ in pts]
         if q[0][1] <= 0 or q[0][2] <= 0:
             continue
         liq = 2 * q[0][1] / 10 ** dec * usd
@@ -284,7 +284,14 @@ def bq():
         if len(prices) != len(q):
             continue
         mins = [x[0] for x in q]
-        c = [(m, p_, p_, p_) for m, p_ in zip(mins, prices)]
+        c = []
+        for (m, a, b, lo_s, hi_s), p_ in zip(pts, prices):
+            try:                                              # intra-minute extremes of r1/r0 (price orientation depends on the quote side)
+                lo_r, hi_r = float(lo_s), float(hi_s)
+                hi_p, lo_p = (hi_r, lo_r) if qi == 1 else (1 / lo_r, 1 / hi_r)
+                c.append((m, max(hi_p, p_), min(lo_p, p_), p_))
+            except Exception:
+                c.append((m, p_, p_, p_))
         used += 1
         for g in (0.05, 0.20):
             k, mx = None, prices[0]
@@ -310,7 +317,7 @@ def bq():
                         ret = (out - GAS * (1 + len(sells)) - SIZE) / SIZE
                         res[("STRESS" if stress else "normal", band, "signal +%d%% new high, entry +%ds" % (g * 100, delay), ex[0])].append((created, ret))
     L = ["BIGQUERY BACKTEST (lab.py bq) - Ethereum Uniswap V2, all fresh pools with enough liquidity, no channel needed",
-         "pools in file=%d, with usable path=%d. Prices are the LAST Sync of each minute (no intra-minute high/low); window = first 6 h after the first liquidity." % (seen, used),
+         "pools in file=%d, with usable path=%d. Close = LAST Sync of each minute; high/low = intra-minute extremes when the file has them; window = first 12 h after the first liquidity." % (seen, used),
          "Costs: fee 0.3%% each way, real reserves for price impact, gas %.0f$ per transaction, $%d per trade. STRESS = +1%% worse entry and -2%% on proceeds." % (GAS, SIZE),
          "ETH price assumption per year (only for bands/size): %s" % ETHUSD,
          "Ranked by TRAIN cap10xPnL (no trade counts more than +1000%); TEST = last 40% in time.",

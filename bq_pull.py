@@ -5,7 +5,7 @@ Needs: Secret GCP_SA_JSON (service account key; roles BigQuery Job User + BigQue
   python3 bq_pull.py pools  2024 400   -> table bt.pools_2024 in YOUR project + data/bq/pools_2024.txt.gz
                                           pair|token0|token1|created|first_liquidity|reserve0|reserve1   (V2 pairs, quote side >= 1.2 WETH or 1500 stable)
   python3 bq_pull.py paths  2024 200   -> table bt.paths_2024 + data/bq/paths_2024.txt.gz
-                                          pair|minute|reserve0|reserve1|syncs   (last Sync of every minute, first 6 h after the first liquidity)
+                                          pair|minute|reserve0|reserve1|syncs|pmin|pmax   (last Sync of every minute + its lowest/highest price ratio r1/r0, first 12 h after the first liquidity)
   python3 bq_pull.py sql pools 2024    -> only prints the SQL
 A 4th argument "no" (confirm) prints only the size estimate and runs nothing.
 The last argument is a HARD cap in GB of data READ (billed) by that job: BigQuery refuses a job that would read more, before running it.
@@ -23,8 +23,8 @@ LOGS = "`bigquery-public-data.crypto_ethereum.logs`"
 
 def hx(e):
     """128-bit hex string -> FLOAT64, inline (each job stays ONE statement, so dry-run and the byte cap work)."""
-    p = lambda i, w: "CAST(CONCAT('0x', SUBSTR(%s, %d, 8)) AS INT64) * %s" % (e, 1 + 8 * i, w)
-    return "(" + " + ".join([p(0, "POW(4294967296, 3)"), p(1, "POW(4294967296, 2)"), p(2, "4294967296"), p(3, "1")]) + ")"
+    p = lambda i, w: "CAST(CAST(CONCAT('0x', SUBSTR(%s, %d, 8)) AS INT64) AS FLOAT64) * %s" % (e, 1 + 8 * i, w)
+    return "(" + " + ".join([p(0, "POW(4294967296.0, 3)"), p(1, "POW(4294967296.0, 2)"), p(2, "4294967296.0"), p(3, "1.0")]) + ")"
 
 
 def sql(job, year, proj="PROJECT"):
@@ -53,11 +53,14 @@ def sql(job, year, proj="PROJECT"):
         return ("CREATE OR REPLACE TABLE `%s.bt.paths_%d` AS\n"
                 "SELECT p.pair, UNIX_SECONDS(TIMESTAMP_TRUNC(s.block_timestamp, MINUTE)) AS minute,\n"
                 "  ARRAY_AGG(%s ORDER BY s.block_timestamp DESC, s.log_index DESC LIMIT 1)[OFFSET(0)] AS r0,\n"
-                "  ARRAY_AGG(%s ORDER BY s.block_timestamp DESC, s.log_index DESC LIMIT 1)[OFFSET(0)] AS r1, COUNT(*) AS n\n"
+                "  ARRAY_AGG(%s ORDER BY s.block_timestamp DESC, s.log_index DESC LIMIT 1)[OFFSET(0)] AS r1, COUNT(*) AS n,\n"
+                "  MIN(%s / NULLIF(%s, 0)) AS pmin, MAX(%s / NULLIF(%s, 0)) AS pmax\n"
                 "FROM `%s.bt.pools_%d` p JOIN %s s ON s.address = p.pair AND s.topics[SAFE_OFFSET(0)] = '%s'\n"
                 " AND s.block_timestamp >= '%s' AND s.block_timestamp < '%s'\n"
-                " AND UNIX_SECONDS(s.block_timestamp) BETWEEN p.first_liq AND p.first_liq + 21600\n"
-                "GROUP BY p.pair, minute") % (proj, year, hx("SUBSTR(s.data, 35, 32)"), hx("SUBSTR(s.data, 99, 32)"), proj, year, LOGS, SYNC, y0, y2)
+                " AND UNIX_SECONDS(s.block_timestamp) BETWEEN p.first_liq AND p.first_liq + 43200\n"
+                "GROUP BY p.pair, minute") % (proj, year, hx("SUBSTR(s.data, 35, 32)"), hx("SUBSTR(s.data, 99, 32)"),
+                                              hx("SUBSTR(s.data, 99, 32)"), hx("SUBSTR(s.data, 35, 32)"), hx("SUBSTR(s.data, 99, 32)"), hx("SUBSTR(s.data, 35, 32)"),
+                                              proj, year, LOGS, SYNC, y0, y2)
     raise SystemExit("unknown job")
 
 
