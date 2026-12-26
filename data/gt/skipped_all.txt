@@ -1510,3 +1510,4 @@ K|1798312505|launchpad pool, real money unknown|solana|23649|cjpofzj1ktatcc64qbl
 K|1798312800|launchpad pool, real money unknown|solana|6581|dhzqntrlz8txochr1xes4gluatrzi8panepfzxfbs5dw
 K|1798313099|launchpad pool, real money unknown|solana|7596|9mdjnztznthrdkggfxxwejkxgpw3siju1flxzdurnprg
 K|1798313099|launchpad pool, real money unknown|solana|8983|g5acudkklbblbr9jpb9yrgzurxmma5tr4zc26dvyyvey
+K|1798313391|launchpad pool, real money unknown|solana|41753|96t49rc4sfotr4rrkntpccyfuqxg4staza5t6ffuramq
