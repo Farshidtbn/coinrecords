@@ -1,7 +1,3 @@
-K|1798335814|launchpad pool, real money unknown|solana|6327|4cdhkx5egkrdn2dj9revtj8xgrho9pxzbsqjfawhz3um
-K|1798335814|launchpad pool, real money unknown|robinhood|20086|0xa083f295ab11a400d858aaa24589c6c362bf6bce5514c19309c52ad13314e180
-K|1798335814|launchpad pool, real money unknown|robinhood|20575|0x9becadcff7ca415da5cdbf1fed4c180118de0a5706ee035c43d292a269bac0d5
-K|1798335814|launchpad pool, real money unknown|robinhood|27523|0x635be5b9a6e574f1f2f5669c7abe1c0a88029547ab709442262b709ae728cc86
 K|1798336410|launchpad pool, real money unknown|solana|5890|fhvgnzse2tgzbvqm6qcxhmbhrnyktvcby1dcmxfzdgp5
 K|1798336410|launchpad pool, real money unknown|solana|8731|8ujfhovpjdytjivbntkpddwgp94heu7j4sbkk188zol3
 K|1798336994|launchpad pool, real money unknown|solana|23252|257mjt8rxdwpjwknvujwulh3pmvvktmztf6y9pjray4p
@@ -11,5 +7,6 @@ K|1798337581|launchpad pool, real money unknown|solana|23848|bsv3wfbe3uycuynclpy
 K|1798338155|launchpad pool, real money unknown|solana|10506|9vfqxfbnzcvddbgfohvshmhq6zvab8xssdavrsaducxw
 K|1798338155|launchpad pool, real money unknown|solana|5099|dhibyu4qxkbueeseomf1tqfcqybqa3zigvfp53f8wdpm
 K|1798338694|launchpad pool, real money unknown|solana|5823|8wipqx1wxdw9yftyflmvv27zd3u2zmaibqlwja62g7ii
-K|1798339340|launchpad pool, real money unknown|base|29360|0x0bd29a62b4a881499b769af749d7827a271445ce40266698d2cf82d5467f2291
-K|1798339340|launchpad pool, real money unknown|solana|14088|dufwfosvyhfkakuu5afn7qw7jqjzqxvjmex6pqzu4d64
+K|1798339675|launchpad pool, real money unknown|base|29344|0x0bd29a62b4a881499b769af749d7827a271445ce40266698d2cf82d5467f2291
+K|1798339675|launchpad pool, real money unknown|solana|5411|epxdkm5hpxgl85z4pdkka6pnrd9ien3frb3szs3asits
+K|1798339675|launchpad pool, real money unknown|solana|7614|2snakb6vhnor6yftpgonjcd1q7ckb4qbucl7vumyhxog
