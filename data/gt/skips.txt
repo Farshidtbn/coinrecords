@@ -47,3 +47,16 @@ K|1798495191|launchpad pool, real money unknown|solana|5011|gmobgw4fcfwx1fcxc7g7
 K|1798495506|launchpad pool, real money unknown|solana|8110|fr2rdmkycu9rvjpgrjoqxoxb2sg8zhu27bhfxgtqqyh
 K|1798495801|launchpad pool, real money unknown|base|8534|0x7b1fb118addd8ad5319af395eeb5d437a6d25630c82ffc742a5328e8aea6c115
 K|1798495801|launchpad pool, real money unknown|solana|22370|gqwvf7eh6vgdp26rtadup7z9bn6ynhjfdjxu3epevyj8
+K|1798496102|launchpad pool, real money unknown|solana|6708|dxbrc1xyebnkxcguhvn5ciswkgcasyn7gow8kuzyagt5
+K|1798496102|launchpad pool, real money unknown|solana|5066|6z71fso66a5xbkkfuh837g1qvfrb84ufffdwhjr8soqp
+K|1798496102|launchpad pool, real money unknown|x-layer|12151|0x74c49e4f771f39cab3ae093597a59fde578ca50f9c62e5a27cfeb1a2ed25115e
+K|1798496102|launchpad pool, real money unknown|x-layer|12768|0xe563e7de0fbe4e190bd6bc56f983be851bf2fa2cc7a64212f4d06ba646b8dd1d
+K|1798496102|launchpad pool, real money unknown|x-layer|9466|0xdcc75f852c70f5db5be8c5965106d7f6001c31d8c05b578a434e381d2c5213b4
+K|1798496102|launchpad pool, real money unknown|x-layer|6904|0x9531e4bccd77968e3fea627fd3eeec9207698f0a93f2bda7738c3bbd6e92b6a4
+K|1798496102|launchpad pool, real money unknown|x-layer|6902|0xabbf84637e0e2ca79ccfdeebdd0694496dc2674b27dc634453f2ff4ee17d28df
+K|1798496102|launchpad pool, real money unknown|x-layer|7017|0x1f26aebe2596ed1adb6097862345d6c545add7f0e842af935db1fe8d028ee9b5
+K|1798496102|launchpad pool, real money unknown|x-layer|6901|0xd198d4a6b88c19bb24466c934cecc173f60aa24fb56598213f648c34f9fa071f
+K|1798496102|launchpad pool, real money unknown|x-layer|12349|0xf429f60b1648105580babfcfaa14aea5664ebf9c86f0786ece3b5819311c5117
+K|1798496102|launchpad pool, real money unknown|x-layer|6898|0x972e50e098be7faf0e5bbeff0c1c5b0e691bb1315e63884167bf5cf3e2f0972e
+K|1798496102|launchpad pool, real money unknown|x-layer|6901|0x01e11642fca1cbfc9809ecaf8c83a9a9be1b8d253650afc4f5aed29bc8f60a8e
+K|1798496102|launchpad pool, real money unknown|x-layer|6901|0xc1f22ad4547477f8fe4836aadcd1ff053db1a41732c4dad016970ffbe9ef959a
