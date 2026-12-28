@@ -3025,3 +3025,9 @@ K|1798485602|launchpad pool, real money unknown|solana|5877|6krqisw37gpyd6ucuvg8
 K|1798485602|launchpad pool, real money unknown|solana|22950|6pdmviir22xejejh9nid4w9fpoxp8xbhfwdowhn8fda4
 K|1798485909|launchpad pool, real money unknown|solana|7823|5nvx6xlujaeyyj54smhzpjhtopcejx3tcihkeugxu22b
 K|1798485909|launchpad pool, real money unknown|solana|8931|3l7mqwckhwasbgwvad1nt3atgoxkhizvpvszgrjbb5th
+K|1798486179|launchpad pool, real money unknown|solana|12029|4wetpy6td2ubpgrmd1zrlobou7zbvaowax3avjetciwb
+K|1798486179|launchpad pool, real money unknown|solana|5012|je8cayevkehuctvchq2vzouu4rwumnzkhwunmwag4zfs
+K|1798486179|launchpad pool, real money unknown|solana|11484|2dstw4vchhslbuxune1bphtlb6fh1ah59znteqdserbw
+K|1798486179|launchpad pool, real money unknown|solana|23743|brcckzcdbwd6c7rrdzhy1ksu2aez6ygnymvdrar94yya
+K|1798486179|launchpad pool, real money unknown|solana|8287|2qpwjk3ecug4gewxxjcewq9zlz7yhry8ryvpusgzrubr
+K|1798486179|launchpad pool, real money unknown|solana|22570|353eatba24ngtuuzraihdj2autz3msnachwmmu5zjnkc
