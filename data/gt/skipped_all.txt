@@ -3809,3 +3809,12 @@ K|1798572307|launchpad pool, real money unknown|base|23121|0x4c4954b28658c274229
 K|1798572307|launchpad pool, real money unknown|solana|13084|6serpdbq6rxkxpytdfze9oenlfdmhwtnqgpzb2bcuztt
 K|1798572307|launchpad pool, real money unknown|solana|9610|94t3esybuesc5n3gguco6gat5rf2lxvbarddtgqag9yf
 K|1798572307|launchpad pool, real money unknown|solana|8179|a2xb6qg4hjeu1hypajausshze77gctb4xmjogosicgmx
+K|1798572588|launchpad pool, real money unknown|solana|23030|a6sda8ubw6r6jgshxepyysrtpavbq7sahht8ktx3lkax
+K|1798572588|launchpad pool, real money unknown|solana|5585|7bjosyow7kuewlfbwoscpmfcbwusasfcklf16zffw4ti
+K|1798572588|launchpad pool, real money unknown|x-layer|11545|0x9498c84fb08cf3b59f4fad05177623e6a04cb239a158dec1da670aba5f73f05f
+K|1798572588|launchpad pool, real money unknown|x-layer|6793|0x387b31190ed8849e2b0d186b073287ec6ee60b9f3b679e473786c7330564a66f
+K|1798572588|launchpad pool, real money unknown|x-layer|6793|0x8f403e091dacfe6e3037202dca3d13a06475b37618208353d351664f240b20e2
+K|1798572588|launchpad pool, real money unknown|x-layer|12154|0xfec88e552001682b6f71034f48e98fb5f52ca1af537098d2dc07e3ff78c59d29
+K|1798572588|launchpad pool, real money unknown|x-layer|6791|0x0c22657ae079f6717e54bc1b5cc3fd5be40d891b642b30a9fd7cd8e4b0fc3d68
+K|1798572588|launchpad pool, real money unknown|x-layer|6790|0x596fe6161956b7af2d6c8d9797a58b5f3adadc1ac8f325f39ddf8327d0c3c39d
+K|1798572588|launchpad pool, real money unknown|x-layer|6790|0x311ca0a432b0ec2619726c876b6fb2959744e8d38bdff5ed11aa4cc514be8a53
