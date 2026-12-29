@@ -46,3 +46,11 @@ K|1798504188|launchpad pool, real money unknown|robinhood|20046|0x9f35a7bb01ac91
 K|1798504188|launchpad pool, real money unknown|robinhood|7811|0xddd8f7ea1db5f99faa4b571e65d8a27fceb57118d1ae56a3e0b338563179effb
 K|1798504188|launchpad pool, real money unknown|robinhood|47605|0xd667642454a9612ed45f72297ef3528ff60595020f57bfd69f568e02addffcef
 K|1798504188|launchpad pool, real money unknown|robinhood|7811|0x5fb0f202f9890dcde9de3f1b19ad2d16142fef46a4aae613c8ad0fe3e7cda63e
+K|1798504505|launchpad pool, real money unknown|solana|5551|c7ir2abvfpzsv9khx7etuck2wcm7runenecq3xwccpwt
+K|1798504505|launchpad pool, real money unknown|solana|8763|bg8fw43ipevclmhnpn1gznsp6i2zfx3umfzuvytldcxq
+K|1798504505|launchpad pool, real money unknown|solana|5917|87cncppgnurjzwrcb8xebxdai7ybpes2ybz8edncpiq4
+K|1798504505|launchpad pool, real money unknown|solana|10465|8rd22jstgbq9j86rtvcy8c7nh6g8zts1zgz5e1kxlvem
+K|1798504505|launchpad pool, real money unknown|solana|5445|hmu8vwkmc5lfaspqvkftkux1kvs1qvawxvgvfgxtx3kp
+K|1798504505|launchpad pool, real money unknown|solana|5223|evu3ykfsbefzty3tmv8vqbfiq6hq8dweukbhysgu9se1
+K|1798504505|launchpad pool, real money unknown|solana|5200|7pikupjo8eqkpecpmfqqwwtrv78isqgnchdfge2ywpn2
+K|1798504505|launchpad pool, real money unknown|solana|10653|eij8xlbxdjlbxnhzzv9zbmjpew4zfgo5wjpu1kf9nkgb
