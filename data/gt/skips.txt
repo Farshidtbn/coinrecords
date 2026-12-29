@@ -54,3 +54,16 @@ K|1798516780|launchpad pool, real money unknown|solana|18475|5cytgwxed1wzjpelw65
 K|1798516780|launchpad pool, real money unknown|solana|23790|26jycxyersvetyfat7sktpvkhrmkcwqpf5lvsd6vhgeg
 K|1798516780|launchpad pool, real money unknown|solana|5904|464wdmzpkgurgtr3d91oks24z4dirwjcyt4jwggmoirm
 K|1798516780|launchpad pool, real money unknown|solana|5631|2lydcrljjx9qn4vmtunrmnutfdfw13usbzd3vs7bjwac
+K|1798517137|launchpad pool, real money unknown|solana|5709|4v5x999y3gxxymniqc15puz6qtwpssvycywshnctmglk
+K|1798517137|launchpad pool, real money unknown|solana|35985|agu9tm2cprbbtpikkmpvr12i9an784wjnbw3xdgguvdz
+K|1798517137|launchpad pool, real money unknown|x-layer|10237|0xecfde17fc6e1c24aefa26aef13affaee7391a7f148f0c5ea1306c3a8c5f5d971
+K|1798517137|launchpad pool, real money unknown|x-layer|12616|0x21fe6aa8d19aac6d572db13338d40aefce7310e042b66bffa3cbcf650bc6ba41
+K|1798517137|launchpad pool, real money unknown|x-layer|7044|0xb074d748d7ed89174efc82822af89a578738ffc2fc15e1b99ac9918db773597d
+K|1798517137|launchpad pool, real money unknown|x-layer|7047|0x688d8ca82248a869f3304766cd43fa4686ceff2c0720119421c981b43f3c6d60
+K|1798517137|launchpad pool, real money unknown|x-layer|7043|0x8858c681befa42cc5ed4a7fd9f53eb4f1eb7613076c9deac79d48b222e7107c8
+K|1798517137|launchpad pool, real money unknown|x-layer|5731|0xbfe7598e2f8a2bbafd43cadd1890d20e22275e79bfbdb0d180d2d45d5cc6b5f8
+K|1798517137|launchpad pool, real money unknown|x-layer|12676|0x702911369983536593e272625319a619d3ea3c7ade04c7079039e8742a9cb8ad
+K|1798517137|launchpad pool, real money unknown|x-layer|7044|0xb118e3801d54f22cd3595281d2aea52e5a628c9b9b8cf56280b5f6e8bd1f80ab
+K|1798517137|launchpad pool, real money unknown|x-layer|7047|0xb07dc6e3945cfc140e257fd84ee50a4a0a1573cc00a3ac5718c314bd3d75d46e
+K|1798517137|launchpad pool, real money unknown|x-layer|7172|0x367c4f17a90a1143634df8cc0a79f2c448fc8039a1a56fb782e20cae1fda38da
+K|1798517137|launchpad pool, real money unknown|x-layer|7044|0x84cd742b2c04996d645e20def0a11472d0f2982c199410541833dbf1e7a08312
