@@ -5329,3 +5329,7 @@ K|1798753778|launchpad pool, real money unknown|ink|11364|0x34cd4f41a578839cc144
 K|1798753778|launchpad pool, real money unknown|ink|5038|0x2722c82804ab57b7246011d4259d7a986f055cb0354957e622061a6f9b85f523
 K|1798753778|launchpad pool, real money unknown|ink|14011|0x344d9084648466af4872c27d47766f3aadde6eab2805be28abca60639a751440
 K|1798753778|launchpad pool, real money unknown|ink|14085|0xa90f0fa70631c00fb2462e13636561af06d874b310f9ac01c0906fa43180e269
+K|1798754132|launchpad pool, real money unknown|solana|48880|gyf9re14bvnzgdwajzymmewk9cep47g8tgymom72qqxr
+K|1798754132|launchpad pool, real money unknown|solana|5705|adnrvig9k9sxamrcigdsrpf1n1emsrr9bqlcyunp8ot1
+K|1798754132|launchpad pool, real money unknown|solana|23458|8dum1opczlmucmvk9s1a7tng8i3fdyshsr2sxmmxku6h
+K|1798754132|launchpad pool, real money unknown|solana|8201|h1ikjeuhvhpuho69nmdmqzrbbhjk1rtwplsrddd35fdv
