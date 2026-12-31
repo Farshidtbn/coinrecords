@@ -4712,3 +4712,17 @@ K|1798681799|launchpad pool, real money unknown|base|49937290|0x4939371730ce171c
 K|1798681799|launchpad pool, real money unknown|solana|9924|asxv7nqx5vxkbu7smfhtceimzhpivboyb4uupqhwahyb
 K|1798681799|launchpad pool, real money unknown|solana|22969|47wzg6qdjrwwiqohjbtko648m2w2t7hgbp6dgrkrpj4w
 K|1798681799|launchpad pool, real money unknown|solana|18452|fj1uadqexpyusnxmbme7974dmdadtwjarfzgdhvosfph
+K|1798682116|launchpad pool, real money unknown|solana|7382|h7cayhbgb6zu4xfs2lqhmuechsopnnyvktg5txbydtzk
+K|1798682116|launchpad pool, real money unknown|x-layer|10441|0x8cdd462259b073f47ebc65615b4360fcc8664c75cf4ea4b2a5dba77d3f7e8a71
+K|1798682116|launchpad pool, real money unknown|x-layer|11225|0x0ae641937782ecca9f0309d045442ef824879306becf95c732b7f85aa86788c7
+K|1798682116|launchpad pool, real money unknown|x-layer|7884|0x53fd21d0114727665b6b32c3eaa573096de5ef7b4b0760ae2e71d27b13976cf3
+K|1798682116|launchpad pool, real money unknown|x-layer|13428|0xa280284e1847a1650df76c6a396f4a3c402dc1475976a21d17c850a85b022000
+K|1798682116|launchpad pool, real money unknown|x-layer|14056|0x08df0f6293ddf1eae28c038b78b75200925ce454168dbf7cd0251be3cb6a7c26
+K|1798682116|launchpad pool, real money unknown|x-layer|7076|0x2c7295ffbc8f090268424b24e41028ed373e395dcc37504bee0dcf05cc207ef5
+K|1798682116|launchpad pool, real money unknown|x-layer|7076|0x31b4a4c404629a6c4ebccc52dc15d00a9785b52a0ac01e4e918134e46518bdbe
+K|1798682116|launchpad pool, real money unknown|x-layer|7076|0x0708cd19600c442a4cecb926a7dfb67ebf0d2832266ac6bba76068686e507c88
+K|1798682116|launchpad pool, real money unknown|x-layer|7080|0xbca85bfa64320cfe829c3cac89f5cffa646b2235e7b74e3a40efc113dd5d1658
+K|1798682116|launchpad pool, real money unknown|x-layer|13881|0x43032e421d101f2a3f159d28175d301fbd51dc08d86202c70698676656317593
+K|1798682116|launchpad pool, real money unknown|x-layer|7080|0x5ca0804593cf7c5fd6873c1676675dfcf9486653e5f97e394ebd8a029474a22b
+K|1798682116|launchpad pool, real money unknown|x-layer|7085|0x8cc50542b930f651fb4715be3affe9e60d40958e9789bbf1d4baf7e230c72188
+K|1798682116|launchpad pool, real money unknown|x-layer|7085|0xb644c688a6591836d105b94dee9d30d4e48226327f08f837751bc7d81e1eb20c
