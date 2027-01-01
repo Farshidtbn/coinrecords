@@ -6027,3 +6027,8 @@ K|1798822204|launchpad pool, real money unknown|solana|6914|cdhhqytcl3g4w8gojgu7
 K|1798822204|launchpad pool, real money unknown|solana|9402|9jmaiwj5g3e2jgdczeea8yrkjbkdbjxljzcwecnhfkgx
 K|1798822500|launchpad pool, real money unknown|base|5004770|0xec3cfd8f642e8cdbd3ab5c2c7fc52db7c8ba27fd99a6ea090afebe75f5e96284
 K|1798822500|launchpad pool, real money unknown|solana|78445|h5ktsd6sxk25ei5hzdneh9kb2w9hrag3hxp3un6nqj7f
+K|1798822798|launchpad pool, real money unknown|base|10005|0xf5e3f2bb6be6dba67c6c40ab159d3f23a25611768f8ce0adf9957c4cd63adefa
+K|1798822798|launchpad pool, real money unknown|solana|23514|h1qpmtcdjutd7yrp3jptxtr7khzyetbecwwjrpnv8g2x
+K|1798822798|launchpad pool, real money unknown|solana|22871|3lyb9efhd46xqkajhgricmryrmnm7dsz5vvwydutgpya
+K|1798822798|launchpad pool, real money unknown|solana|7032|ga9pwa5qbazh1fjkzusx1zg1fk963tkhgqhlaabzdf5n
+K|1798822798|launchpad pool, real money unknown|solana|5157|7ru31ftgrczzvdrnupx2exmfmwusaqcnlrsiieck65uq
